@@ -10,6 +10,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+import { STYLE, STYLIZED, StyleShader } from './style.js';
 
 const SMALL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
@@ -33,6 +34,10 @@ const DepthFXShader = {
     radius: { value: 2.2 },
     aoStrength: { value: 0.75 },
     aoOn: { value: 1 },
+    // outlines where depth jumps (the stylized looks): colour, strength, sensitivity
+    outlineCol: { value: new THREE.Color(STYLE === 'paper' ? '#3b2f28' : '#1b1b22') },
+    outline: { value: STYLE === 'pixel' ? 0.9 : STYLE === 'paper' ? 0.8 : 0 },
+    outlineAt: { value: STYLE === 'pixel' ? 0.035 : 0.03 },
     sunPos: { value: new THREE.Vector2(0.5, 0.5) },
     sunCol: { value: new THREE.Color(1, 0.9, 0.75) },
     strength: { value: 0 },
@@ -48,6 +53,9 @@ const DepthFXShader = {
     uniform float radius;
     uniform float aoStrength;
     uniform float aoOn;
+    uniform vec3 outlineCol;
+    uniform float outline;
+    uniform float outlineAt;
     uniform vec2 sunPos;
     uniform vec3 sunCol;
     uniform float strength;
@@ -81,6 +89,16 @@ const DepthFXShader = {
           occ += max(0.0, dot(N, v / max(l, 1e-4)) - 0.15) * (1.0 - smoothstep(radius * 0.6, radius * 1.6, l));
         }
         col *= 1.0 - clamp(occ / float(N_S) * 2.2, 0.0, 1.0) * aoStrength;
+      }
+      if (outline > 0.0) {
+        // an edge where the distance jumps against a neighbour (silhouettes, ridges)
+        vec2 px = 1.0 / resolution;
+        float z0 = -viewPos(vUv).z;
+        float zl = -viewPos(vUv - vec2(px.x, 0.0)).z, zr = -viewPos(vUv + vec2(px.x, 0.0)).z;
+        float zd = -viewPos(vUv - vec2(0.0, px.y)).z, zu = -viewPos(vUv + vec2(0.0, px.y)).z;
+        float jump = max(max(zl, zr), max(zd, zu)) - z0;   // only the nearer side gets the line
+        float edge = smoothstep(outlineAt, outlineAt * 2.0, jump / max(z0, 1.0)) * step(d0, 0.99999);
+        col = mix(col, outlineCol, edge * outline);
       }
       if (strength > 0.0) {
         const int S = 26;
@@ -144,7 +162,9 @@ export function makePost(renderer, scene, camera) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.18, 0.55, 0.9);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
-  composer.addPass(new ShaderPass(GradeShader));
+  // the final colour: the realistic grade, or a stylized look's own pass (style.js)
+  const finalPass = new ShaderPass(STYLIZED ? StyleShader : GradeShader);
+  composer.addPass(finalPass);
   // cheap edge smoothing, used instead of multisampling below the top quality
   const fxaa = new ShaderPass(FXAAShader);
   fxaa.enabled = false;
@@ -175,6 +195,7 @@ export function makePost(renderer, scene, camera) {
       const pr = renderer.getPixelRatio();
       ao.uniforms.resolution.value.set(w * pr, h * pr);
       fxaa.material.uniforms.resolution.value.set(1 / (w * pr), 1 / (h * pr));
+      if (finalPass.uniforms.resolution) finalPass.uniforms.resolution.value.set(w * pr, h * pr);
     },
     /** Which effects to draw (quality.js). */
     setQuality(q) {
@@ -182,7 +203,7 @@ export function makePost(renderer, scene, camera) {
       bloom.enabled = q.bloom;
       // multisampling is costly (it about doubles the frame): FXAA instead below the top level
       const samples = q.msaa || 0;
-      fxaa.enabled = samples === 0;
+      fxaa.enabled = samples === 0 && STYLE !== 'pixel'; // pixel-3D wants hard pixels
       for (const t of [composer.renderTarget1, composer.renderTarget2]) {
         if (t.samples !== samples) { t.samples = samples; t.dispose(); }
       }

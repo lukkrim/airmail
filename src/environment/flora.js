@@ -87,10 +87,10 @@ export class Scatter {
     // shadows (the instances are filled nearest first; the shadow box only
     // covers the area around the plane anyway).
     this.kinds = shapes.trees.map((k) => {
-      const m = make(shapes.quad, opts.budget.trees, k.material);
-      m.customDepthMaterial = k.depth;
+      const m = make(k.geometry || shapes.quad, opts.budget.trees, k.material);
+      if (k.depth) m.customDepthMaterial = k.depth;
       shadowCap(m, SMALL ? 350 : 900);
-      m.receiveShadow = false;
+      m.receiveShadow = !k.depth; // impostors can't receive; simple 3D trees can
       return { ...k, mesh: m, n: 0 };
     });
     // houses: plain boxes until the realistic house set has loaded (setHouses)

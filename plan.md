@@ -306,6 +306,15 @@ render the user shared (forest, river, misty mountains).
       the country, a few blocks in towns. Window glass reflects the sky and
       some windows light up at night.
 
+### C2b. Art direction test (2026-12-05)
+
+The user found the realistic look glitchy and incoherent (photo grass, puff
+clouds, baked houses and a flat paper plane in one frame; map-data artefacts
+read as bugs). Two stylized looks were built over the same world for a
+side-by-side choice, behind `?style=pixel` and `?style=paper`. Pending: pick
+one, then make it the default and restyle the remaining pieces (houses,
+water, clouds, plane, phones) to match.
+
 ### C3. Weather and time of day
 - [ ] Visible cloud cover, rain and haze from the real weather.
 - [ ] Night flights with lit-up towns.

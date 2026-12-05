@@ -22,6 +22,7 @@ import { makePost } from './environment/postfx.js';
 import { applyAtmosphere, AIR } from './environment/atmosphere.js';
 import { WaterReflection } from './environment/waterReflect.js';
 import { Quality } from './core/quality.js';
+import { STYLE, STYLIZED, PIXEL_HEIGHT } from './environment/style.js';
 import { initAudio, sfx, flightAudio, audioInfo } from './audio/sound.js';
 import { buzz } from './core/haptics.js';
 import { settings, onSettings, reducedMotion } from './core/settings.js';
@@ -33,6 +34,7 @@ const STEP = 1 / 120;
 
 // ---------- renderer / scene ----------
 const canvas = $('game');
+if (STYLE === 'pixel') canvas.style.imageRendering = 'pixelated';
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(1); // quality.js sets the real drawing resolution in resize()
 renderer.shadowMap.enabled = true;
@@ -57,6 +59,9 @@ let frameNo = 0;
 let qualityNow = null;
 let resizeReady = false;
 const quality = new Quality((q) => {
+  // the stylized looks skip the realistic extras (mirror water, glow);
+  // pixel-3D also skips contact shading and edge smoothing
+  if (STYLIZED) q = { ...q, mirror: 0, bloom: false, msaa: 0, ao: STYLE === 'paper' && q.ao };
   qualityNow = q;
   post.setQuality?.(q);
   if (resizeReady) resize();
@@ -708,7 +713,8 @@ function updateCamera(dt) {
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   resizeReady = true;
-  renderer.setPixelRatio(quality.pixelRatio(w, h));
+  // pixel-3D draws a small picture and lets the browser scale it up with hard pixels
+  renderer.setPixelRatio(STYLE === 'pixel' && post.enabled ? Math.max(0.2, PIXEL_HEIGHT / h) : quality.pixelRatio(w, h));
   renderer.setSize(w, h, false);
   post.setSize(w, h);
   if (mirror) mirror.setSize(w, h);
@@ -855,7 +861,7 @@ function frame(now) {
   updateCamera(dt);
   updateHud(dt);
   minimap.draw(plane.pos, trail.points, wind, plane.heading);
-  post.setSun(sky.sunDir, raysCol.copy(sky.sunLight.color).lerp(sky.horizon, 0.3), Math.max(0, sky.day - 0.1) * (0.55 + sky.glow));
+  post.setSun(sky.sunDir, raysCol.copy(sky.sunLight.color).lerp(sky.horizon, 0.3), STYLIZED ? 0 : Math.max(0, sky.day - 0.1) * (0.55 + sky.glow));
   if (compiling) { quality.reset(); requestAnimationFrame(frame); return; } // keep the last picture while shaders compile
   frameNo++;
   renderer.shadowMap.needsUpdate = frameNo % 2 === 0;

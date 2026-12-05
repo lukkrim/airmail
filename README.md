@@ -42,6 +42,13 @@ practice valley: `?ground=bigsur`, `fjord`, `alps`, `lakes`, `tuscany`,
 example `?ground=36.27,-121.81,140`), optionally with metres of real land per
 game unit as a fourth number (default 8).
 
+Art direction test: add `?style=pixel` (pixel-3D: low resolution, a warm
+32-colour palette with dithering, outlines, faceted trees) or `?style=paper`
+(papercraft: folded land, paper trees, ink edges, paper grain) to see the
+same world in a stylized look (`src/environment/style.js`). Without it the
+realistic look is used. The stylized looks need the desktop effects; phones
+show only their trees and flat land.
+
 Picture quality adapts to the computer (`src/core/quality.js`): it watches the
 frame rate and lowers the drawing resolution, then the extra effects, until
 frames are smooth, and raises them again when there's room. Players can
@@ -303,6 +310,7 @@ The plan for the next stage is in [`plan.md`](plan.md).
 | | `impostors.js` | Realistic trees: each one a camera-facing quad showing the nearest of 64 baked views, lit with baked normals, with shadows |
 | | `cityData.js` | City centres from real OpenStreetMap building heights around the course's biggest towns: towers, mid-rises, malls, warehouses |
 | | `city.js` | Draws the city centres: one batch of boxes with a facade shader (floors and window bays at real size, sky-reflecting glass, lit windows at night) |
+| | `style.js` | The `?style=` art-direction test: pixel-3D and papercraft trees and final colour pass |
 | | `houses.js` | The realistic house set: loading, styles by region, sky-reflecting windows that light up at night |
 | | `houseSet.json` | Written by `build_houses.py`: each house style's size |
 | | `meadow.js` | Close-up grass that sways in the wind, flowers, rocks and ferns near a low camera |

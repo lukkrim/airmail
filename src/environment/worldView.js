@@ -14,6 +14,7 @@ import {
 } from './world.js';
 import { buildCity } from './city.js';
 import { Birds } from './birds.js';
+import { STYLE, STYLIZED, styleTreeKinds } from './style.js';
 import { TerrainShadow } from './terrainShadow.js';
 import { useReflection } from './waterReflect.js';
 import GROUND_SET from './groundSet.json';
@@ -208,8 +209,12 @@ function groundTone(x, z, h, slope, metres, out) {
 function terrainMaterial(cover, rect, detail, far = false) {
   const P = loadGroundPhotos();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
-  mat.defines = { GROUND_NEAR: far ? 0 : 1, GROUND_NORMALS: far || SMALL ? 0 : 1, GROUND_TRIPLANAR: SMALL ? 0 : 1 };
-  mat.customProgramCacheKey = () => `terrain${far ? 'far' : 'near'}`;
+  mat.defines = {
+    GROUND_NEAR: far || STYLIZED ? 0 : 1, GROUND_NORMALS: far || SMALL || STYLIZED ? 0 : 1,
+    GROUND_TRIPLANAR: SMALL ? 0 : 1, GROUND_PHOTO: STYLIZED ? 0 : 1
+  };
+  if (STYLIZED) mat.flatShading = true; // faceted land: folds of paper, or low-poly pixel-3D
+  mat.customProgramCacheKey = () => `terrain${far ? 'far' : 'near'}${STYLE}`;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.coverMap = { value: cover };
     sh.uniforms.coverRect = { value: new THREE.Vector4(rect.x0, rect.z0, 1 / rect.w, 1 / rect.h) };
@@ -280,11 +285,15 @@ function terrainMaterial(cover, rect, detail, far = false) {
           detailCol = mix(vec3(1.0), mix(vec3(gLuma(nearR)), nearR, 0.55), nearK * 0.95);
         }
         #endif
+        #if GROUND_PHOTO
         vec3 macroR = ratio(texture2D(t_macro, gp / 150.0).rgb, avg_macro);
         detailCol *= mix(vec3(1.0), mix(vec3(gLuma(macroR)), macroR, 0.3), midK * 0.5 * (1.0 - wSnow * 0.7));
         float d2 = texture2D(detailMap, gp / 83.0).r;
         float d3 = texture2D(detailMap, gp / 611.0).r;
         diffuseColor.rgb *= baseCol * detailCol * (0.62 + 0.45 * d2) * (0.75 + 0.3 * d3);
+        #else
+        diffuseColor.rgb *= baseCol; // stylized: flat colours, the facets do the shading
+        #endif
         #if GROUND_NEAR
         // surf: foam rolling up the beach where the land meets the sea
         {
@@ -415,12 +424,13 @@ export function buildWorld(scene) {
   waves2.repeat.set(40, 40);
   const furrows = [makeFurrowTexture('#c9a85a', '#b39149'), makeFurrowTexture('#bf9a52', '#a88443')];
   const imp = impostorTextures();
-  const trees = [['fir_a', true], ['fir_b', true], ['broad_a', false], ['broad_b', false]].map(([name, cone]) => ({
+  // realistic trees are photo impostors; the stylized looks use simple faceted trees
+  const trees = STYLIZED ? styleTreeKinds() : [['fir_a', true], ['fir_b', true], ['broad_a', false], ['broad_b', false]].map(([name, cone]) => ({
     name, cone, height: imp[name].meta.height, material: impostorMaterial(imp[name]), depth: impostorDepthMaterial(imp[name])
   }));
   const shapes = { quad: impostorQuad(), trees, house: houseGeometry() };
   const keep = new Set([...loadGroundPhotos().all, detail, waves, waves2, ...furrows, shapes.quad, shapes.house.walls, shapes.house.roof,
-    ...trees.flatMap((t) => [t.material, t.depth]), ...Object.values(imp).flatMap((t) => [t.albedo, t.normal])]);
+    ...trees.flatMap((t) => [t.material, t.depth, t.geometry].filter(Boolean)), ...Object.values(imp).flatMap((t) => [t.albedo, t.normal])]);
   let envMap = null;
   const landShadow = new TerrainShadow();
   const shiny = []; // materials that reflect the sky
@@ -742,7 +752,9 @@ export function buildWorld(scene) {
       }
       return out;
     };
-    const meadow = new Meadow(root, { heightAt: drawnHeight, coverAt, toneAt, keepOut: () => false });
+    // close-up grass is photo-real detail: the stylized looks leave it out
+    const meadow = STYLIZED ? { update() {}, setProps() {}, allMeshes: () => [] }
+      : new Meadow(root, { heightAt: drawnHeight, coverAt, toneAt, keepOut: () => false });
     if (props) meadow.setProps(props.rocks, props.ferns);
 
     // ---- clouds: one capping each thermal, rain clouds, and today's cover ----
