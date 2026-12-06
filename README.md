@@ -216,6 +216,26 @@ The build is static files with relative paths, so other static hosts work too.
 Run `npm run build` and upload `dist/`. The game calls Open-Meteo and MET Norway straight from
 the player's browser, so no backend is needed.
 
+### Install and offline
+
+The game is an installable web app: `public/manifest.webmanifest`, icons in
+`public/icons/` (drawn by `python3 scripts/assets/make_icons.py`), and a
+service worker, `public/sw.js`, registered by `src/core/install.js` in the
+built game only (not in `npm run dev`).
+- The page comes from the network when online and from the device when not.
+- Built files in `assets/` (names carry the version) are kept after first use;
+  other files (icons, models) are served from the device and refreshed in the
+  background. Other sites (maps, weather) aren't touched; map tiles have
+  their own cache in `tiles.js`.
+- The first visit is enough: the page tells the worker which files it loaded
+  before the worker took over.
+- After changing the files in the worker's `SHELL` list, bump the number in
+  `CACHE`. Old caches of the worker are removed; the map-tile cache is kept.
+- Settings → Install as an app: the browser's own prompt in Chrome, Edge and
+  Android; on iPhone and iPad, the Share → Add to Home Screen steps.
+- Test the built game with `npx vite preview` (stop it and reload to check
+  offline play).
+
 ## Controls
 
 | | Keyboard / mouse | Touch |
@@ -337,6 +357,7 @@ The plan for the next stage is in [`plan.md`](plan.md).
 | | `settings.js` | Player settings saved on the device (sound, units, time of day, picture quality, motion) |
 | | `units.js` | Distances in km or miles |
 | | `haptics.js` | Phone vibration patterns |
+| | `install.js` | The service worker for offline play, and installing as an app |
 | `src/audio/` | `sound.js` | All sound, synthesised with Web Audio: effects, wind, climb beeps |
 | | `noise.js` | Seeded random numbers, noise and small math helpers |
 | `src/` | `boot.js` | Starts the game; loads real land first when `?ground=` is set |
@@ -393,6 +414,7 @@ The plan for the next stage is in [`plan.md`](plan.md).
 | `scripts/blender/` | `build_shophouse.py`, `model_shophouse.py`, `kit_real.py` | The realistic test house: run headless with `Blender -b --factory-startup --python scripts/blender/build_shophouse.py`; it renders, bakes and exports `public/models/house_shop.glb` |
 | `src/environment/` | `models.js` | Loads detailed Blender models (the realistic test shop-house) |
 | `scripts/assets/` | `polyhaven.py` | Downloads Poly Haven assets (CC0) into `assets-src/` (not committed) |
+| | `make_icons.py` | Draws the app icons into `public/icons/` |
 | | `prepare_ground.py` | Makes the ground photo set: `public/textures/ground/` and `groundSet.json` |
 | | `prepare_impostors.py` | Stitches baked tree views into `public/models/impostors/*.webp` and `impostorSet.json` |
 | `scripts/blender/` | `bake_impostors.py` | Renders a Poly Haven tree from 64 directions (colour with occlusion, and normals): `Blender -b <tree>.blend --python scripts/blender/bake_impostors.py -- <object> <name>` |

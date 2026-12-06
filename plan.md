@@ -591,7 +591,15 @@ playtest; strike what the playtest shows doesn't matter.
 
 - [ ] Loading screen.
 - [ ] Testing on real phones (iOS Safari, Android Chrome).
-- [ ] Installable web app with offline caching.
+- [x] Installable web app with offline caching (2026-12-06): a manifest with
+      home-screen icons (`scripts/assets/make_icons.py`), iOS home-screen tags,
+      and a service worker (`public/sw.js`) that keeps the game's own files on
+      the device after the first visit. Checked with the game's server
+      stopped: the desk opens and practice flies. Settings shows "Install as
+      an app" where the browser offers it (Chrome, Edge, Android) and the
+      Share → Add to Home Screen steps on iPhone and iPad. Daily flights still
+      need the network for the wind (they fall back to a saved or stand-in
+      wind) and for map tiles not seen before (they fall back to the valley).
 - [ ] Automatic visual check of key screens before each deploy.
 - [ ] Turn off the `?dev` testing button on the live site.
 - [ ] A link preview: page title, description and a still image (Open Graph

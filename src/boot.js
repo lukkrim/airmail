@@ -4,6 +4,9 @@
 // practice valley is used.
 import { setGround } from './environment/world.js';
 import { groundFromURL, loadRealGround } from './environment/course.js';
+import { startOffline } from './core/install.js';
+
+startOffline(); // the built game keeps working offline (public/sw.js)
 
 const want = groundFromURL(location.search);
 const ready = want
