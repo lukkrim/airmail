@@ -580,7 +580,9 @@ playtest; strike what the playtest shows doesn't matter.
       the country map is its own file, fetched once the desk is up (the route
       map, stamps, share card, letter view and daily flights wait for it),
       and the glTF loader loads only for `?style=real`. The main script is
-      845 KB (244 KB compressed).
+      845 KB (244 KB compressed). First visit on a fresh iOS Simulator: the
+      loading screen at once, the desk after about 6–7 s (was about 8 s; the
+      Simulator has no real phone GPU, so measure on a phone too).
 - [ ] Small automated checks that run in Node before each deploy: Daily Sky
       spot order and numbers, the journey leg maths (delivery, drift), the
       units, and a short headless pacing run.
