@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mulberry32, valueNoise } from '../core/noise.js';
 import { AIR } from './atmosphere.js';
+import { STYLE } from './style.js';
 
 function puffTexture(seed) {
   const S = 256;
@@ -96,6 +97,7 @@ const LIGHT = {
 function puffMaterial(map, dir, dark, opacity = 1) {
   const m = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: true, opacity });
   const U = { puffDir: { value: dir }, cDark: { value: dark ? 1 : 0 } };
+  if (STYLE === 'pixel') m.defines = { PIXEL_CLOUD: 1 };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, LIGHT, U, { cSun: AIR.fogSun });
     sh.vertexShader = sh.vertexShader
@@ -120,9 +122,16 @@ function puffMaterial(map, dir, dark, opacity = 1) {
         // against the sun: light scatters forward through the whole cloud, most at thin edges
         col += cSunCol * back * (0.35 + 0.7 * (1.0 - a0)) * smoothstep(-0.05, 0.1, cSun.y);
         col *= mix(1.0, 0.6, cDark);
+        #ifdef PIXEL_CLOUD
+          // pixel-3D: a hard edge and shading in three flat bands
+          float lb = floor(clamp(lit, 0.0, 1.0) * 3.0 + 0.5) / 3.0;
+          col = mix(cShadow, cSunCol, lb) * mix(1.0, 0.6, cDark) + cSunCol * back * 0.4 * smoothstep(-0.05, 0.1, cSun.y);
+          if (a0 < 0.42) discard;
+          diffuseColor.a = opacity;
+        #endif
         outgoingLight = col;`);
   };
-  m.customProgramCacheKey = () => 'cloudPuff';
+  m.customProgramCacheKey = () => 'cloudPuff' + STYLE;
   return m;
 }
 

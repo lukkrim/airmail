@@ -77,6 +77,40 @@ export function styleTreeKinds() {
   ];
 }
 
+// ---------- pixel water ----------
+// Flat bands of colour that lighten towards the horizon, drifting ripple
+// lines and twinkling glints, instead of smooth reflections. Uses the shared
+// time (atmosphere.js AIR.airTime) and the haze colour for day and night.
+export function usePixelWater(mat, AIR) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = function (sh, r) {
+    if (prev) prev.call(this, sh, r);
+    sh.uniforms.airTime = AIR.airTime;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float airTime;')
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+        #ifdef USE_FOG
+        {
+          vec3 V = normalize(cameraPosition - vFogWorld);
+          float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0);
+          vec3 deep = vec3(0.09, 0.2, 0.34), mid = vec3(0.2, 0.38, 0.55), light = vec3(0.45, 0.64, 0.78);
+          vec3 wc = fres < 0.3 ? deep : fres < 0.65 ? mid : light;
+          vec2 p = vFogWorld.xz;
+          float t = airTime;
+          float rip = sin(p.x * 0.08 + sin(p.y * 0.045 + t * 0.5) * 2.2 + t * 0.7) * sin(p.y * 0.19 - t * 0.45 + p.x * 0.02);
+          float line = step(0.94, rip);
+          vec2 cell = floor(p / 1.1);
+          float spark = step(0.997, fract(sin(dot(cell, vec2(12.9898, 78.233)) + floor(t * 1.5 + cell.x * 0.37)) * 43758.5453));
+          wc = mix(wc, vec3(0.86, 0.93, 0.96), max(line * 0.75, spark));
+          float lightLevel = clamp(dot(fogColor, vec3(0.333)) * 1.5, 0.12, 1.0);   // dark at night
+          gl_FragColor.rgb = wc * lightLevel;
+        }
+        #endif`);
+  };
+  const key = mat.customProgramCacheKey;
+  mat.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|pixelwater'; };
+}
+
 // ---------- the final colour pass ----------
 // Pixel-3D palette: warm and printed, like the stamps (32 colours).
 const PALETTE = [

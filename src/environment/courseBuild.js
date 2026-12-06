@@ -216,16 +216,27 @@ export async function buildCourse(opts, { signal } = {}) {
   const relief = Math.max(1, pct(0.92) - floor);
   const k = Math.min(verticalScale(mpu), RELIEF / relief);
   const base = coastal ? 0 : floor - 6 / k;
-  const toGameHeight = (x, z, m) => {
-    if (isSea(x, z, m)) return -2.5 - Math.min(16, Math.max(0, -m) * k * 0.5);
+  // How much of the ground around a point is land (0 … 1), from the map's
+  // finer coastline, so shores run smoothly between grid points instead of
+  // in steps
+  const landFrac = (x, z, m, r) => {
+    let n = 0;
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (!isSea(x + a * r * 0.5, z + b * r * 0.5, m)) n++;
+    return n / 25;
+  };
+  const toGameHeight = (x, z, m, r = 4) => {
+    const seaY = -2.5 - Math.min(16, Math.max(0, -m) * k * 0.5);
     let y = Math.max(0.8, (m - base) * k);
     if (y > 220) y = 220 + (y - 220) * 0.45;
-    return y;
+    const f = haveCover ? landFrac(x, z, m, r) : (isSea(x, z, m) ? 0 : 1);
+    if (f >= 1) return y;
+    if (f <= 0) return seaY;
+    return seaY + (y - seaY) * smooth(0.1, 0.9, f);
   };
   const conv = (g) => {
     const out = { ...g, data: new Float32Array(g.data.length) };
     for (let j = 0; j < g.h; j++) {
-      for (let i = 0; i < g.w; i++) out.data[j * g.w + i] = toGameHeight(g.x0 + i * g.cell, g.z0 + j * g.cell, g.data[j * g.w + i]);
+      for (let i = 0; i < g.w; i++) out.data[j * g.w + i] = toGameHeight(g.x0 + i * g.cell, g.z0 + j * g.cell, g.data[j * g.w + i], g.cell);
     }
     return out;
   };

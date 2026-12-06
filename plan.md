@@ -319,8 +319,13 @@ side-by-side choice, behind `?style=pixel` and `?style=paper`.
       downloads (photo ground, tree atlases, detailed houses, ground props,
       the shop-house) are skipped. Picture quality sets the pixel size.
       `?style=real` and `?style=paper` remain for comparison.
-- [ ] Next for the look: a pixel-friendly paper plane, clouds with hard
-      edges, water with pixel ripples, smoothed coastlines.
+- [x] Pixel pieces (2026-12-06): crisp flat-faceted paper plane (a touch
+      bigger, darker shadow), clouds with hard edges and three flat shading
+      bands, water as flat colour bands with drifting ripple lines and
+      twinkling glints, coastlines blended from the map's finer coastline
+      (no more right-angle steps; pacing unchanged).
+- [x] The last realistic version is tagged `realistic-3d` on GitHub.
+- [ ] Shores still zigzag a little up close (the ground's 12 m triangles).
 
 ### C3. Weather and time of day
 - [ ] Visible cloud cover, rain and haze from the real weather.

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
 import { clamp } from '../core/noise.js';
+import { STYLE } from '../environment/style.js';
 
 export const FOLD_KEYS = ['dart', 'glider', 'stunt'];
 const D2R = Math.PI / 180;
@@ -71,10 +72,12 @@ export function makePlaneMesh(key) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.computeVertexNormals();
   const group = new THREE.Group();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  // pixel-3D: crisp flat facets and a touch bigger, so it reads at a few dozen pixels
+  const pixel = STYLE === 'pixel';
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: pixel }));
   const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 1), new THREE.LineBasicMaterial({ color: '#2b3245' }));
   group.add(mesh, edges);
-  group.scale.setScalar(CONFIG.plane.scale);
+  group.scale.setScalar(CONFIG.plane.scale * (pixel ? 1.25 : 1));
   group.userData = { mesh, edges, final: Float32Array.from(pos), folded: 1 };
   return group;
 }
@@ -118,8 +121,8 @@ export function makeShadowMesh(key) {
   pts.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z)));
   const geo = new THREE.ShapeGeometry(s);
   geo.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#1d2433', transparent: true, opacity: 0.14, depthWrite: false }));
-  m.scale.setScalar(CONFIG.plane.scale);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#1d2433', transparent: true, opacity: STYLE === 'pixel' ? 0.28 : 0.14, depthWrite: false }));
+  m.scale.setScalar(CONFIG.plane.scale * (STYLE === 'pixel' ? 1.25 : 1));
   return m;
 }
 

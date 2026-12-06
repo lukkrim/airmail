@@ -48,7 +48,8 @@ shorter side, set by the picture quality) and scaled up with hard pixels, a
 warm 32-colour palette with dithering, outlines, faceted land, simple trees
 and flat-coloured houses. The earlier looks are kept for comparison:
 `?style=paper` (papercraft) and `?style=real` (the realistic look, which
-also downloads the photo ground, tree atlases and detailed houses).
+also downloads the photo ground, tree atlases and detailed houses). The last
+version with the realistic look as the default is tagged `realistic-3d`.
 
 Picture quality adapts to the computer (`src/core/quality.js`): it watches the
 frame rate and lowers the drawing resolution, then the extra effects, until

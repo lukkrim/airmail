@@ -14,7 +14,7 @@ import {
 } from './world.js';
 import { buildCity } from './city.js';
 import { Birds } from './birds.js';
-import { STYLE, STYLIZED, styleTreeKinds } from './style.js';
+import { STYLE, STYLIZED, styleTreeKinds, usePixelWater } from './style.js';
 import { TerrainShadow } from './terrainShadow.js';
 import { useReflection } from './waterReflect.js';
 import GROUND_SET from './groundSet.json';
@@ -526,7 +526,8 @@ export function buildWorld(scene) {
         normalMap: waves2, normalScale: new THREE.Vector2(0.25, 0.25), depthWrite: false,
         polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4
       });
-      if (!SMALL) useReflection(wm);
+      if (STYLE === 'pixel') usePixelWater(wm, AIR);
+      else if (!SMALL && !STYLIZED) useReflection(wm);
       // only the ground cells that hold water (a copy of the whole ground
       // with a water shader on every pixel was the single most costly thing)
       const nx = Math.round((NEAR.maxX - NEAR.minX) / nearCell), nz = Math.round((NEAR.maxZ - NEAR.minZ) / nearCell);
@@ -586,7 +587,8 @@ export function buildWorld(scene) {
         color: '#24505f', roughness: 0.22, metalness: 0, transparent: true, opacity: 0.86,
         normalMap: waves, normalScale: new THREE.Vector2(0.1, 0.1), depthWrite: false, envMapIntensity: 0.8
       });
-      if (!SMALL) useReflection(sm);
+      if (STYLE === 'pixel') usePixelWater(sm, AIR);
+      else if (!SMALL && !STYLIZED) useReflection(sm);
       const sea = new THREE.Mesh(sgeo, sm);
       sea.name = 'sea';
       sea.receiveShadow = true;
