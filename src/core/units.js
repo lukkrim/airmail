@@ -9,3 +9,10 @@ export const num = (km) => Math.round(toUnit(km)).toLocaleString('en-US');
 
 // "1,234 km" / "767 mi"
 export const dist = (km) => `${num(km)} ${settings.units}`;
+
+// One decimal under 100 ("10.2 km"), for the Daily Sky where flights are short and close.
+export const numFine = (km) => {
+  const v = toUnit(km);
+  return v < 100 ? v.toFixed(1) : Math.round(v).toLocaleString('en-US');
+};
+export const distFine = (km) => `${numFine(km)} ${settings.units}`;

@@ -21,6 +21,12 @@ farmland and towns, real cloud cover sets how strong thermals are, and it
 rains where it's really raining. Practice flights stay over the practice
 valley.
 
+**Daily Sky:** one shared throw a day, apart from the letter. Everyone gets
+the same real place, the same land and the same wind, and one attempt. The
+result (distance, time aloft, a height profile and your streak) goes on a
+share card and a short text with a `#sky` link, so friends can compare. There
+is no server yet, so results stay on the device.
+
 **Play it:** https://lukkrim.github.io/airmail/
 
 ## Run it
@@ -63,8 +69,9 @@ show the frame rate, quality level and drawing load in a corner, and
 
 0. **The desk.** The game opens on a writing desk: your letter in flight as an
    envelope (with today's button), fresh paper for a new letter, a practice
-   plane, the stamp album and settings. New players see "Start here" on
-   practice; their first practice flight is a one-minute flying lesson.
+   plane, today's Daily Sky, the stamp album and settings. New players see
+   "Start here" on practice; their first practice flight is a one-minute
+   flying lesson.
 1. **Setup.** Search for the start city and your friend's city, optionally
    write a letter of up to 280 characters, and pick a stamp (three starters,
    plus any you've collected).
@@ -109,6 +116,27 @@ show the frame rate, quality level and drawing load in a corner, and
      "Open the letter" replays the journey day by day on the map, then reveals
      the letter.
    - **Write one back** opens setup with the cities and names swapped.
+
+### Daily Sky
+
+`src/journey/dailySky.js` and `skySpots.js`.
+- **Which sky.** Daily Sky #1 was 5 Dec 2026, counted on the player's own
+  calendar. Each day takes the next spot from a seeded shuffle of
+  `SKY_SPOTS`, so every device agrees with no server. A spot whose noon sun
+  is under 8° that day (Lofoten in December) swaps with one half a list away.
+  Adding spots changes the order of later days, so add them at the end.
+- **Same conditions.** The wind is the real 10 m wind at the spot at 00:00 UTC
+  the night before (Open-Meteo hourly data), rounded to 0.5 m/s and 5°. That
+  hour is already past everywhere the date has begun, so it doesn't drift
+  with new forecasts. Without the weather service it's the stand-in wind for
+  that place and day, which is also the same for everyone. The course is at
+  true scale (8 m a unit) and leaves out the live clouds and rain. The sky is
+  drawn in the early afternoon there.
+- **One throw.** The result is saved at the throw and every second in flight,
+  so reloading can't buy a second attempt. Console: `__airmail.resetSkyToday()`
+  forgets today's throw for testing.
+- **Saved.** `airmail.sky.v1` in localStorage: results by date (kept about 400
+  days) and today's wind.
 
 ### Links
 
@@ -291,7 +319,7 @@ The plan for the next stage is in [`plan.md`](plan.md).
 
 | Folder | File | What it holds |
 |---|---|---|
-| `src/` | `main.js` | Game states (menu, aim, flying, landed), daily and practice modes, input, camera, HUD |
+| `src/` | `main.js` | Game states (menu, aim, flying, landed), letter, Daily Sky and practice modes, input, camera, HUD |
 | `src/core/` | `config.js` | All tuning knobs |
 | | `quality.js` | Automatic picture quality: drawing resolution (with a pixel budget) and effects, stepped to keep frames smooth |
 | | `settings.js` | Player settings saved on the device (sound, units, time of day, picture quality, motion) |
@@ -324,7 +352,7 @@ The plan for the next stage is in [`plan.md`](plan.md).
 | | `groundSet.json`, `impostorSet.json` | Written by the asset scripts: photo average colours, tree sizes and view layout |
 | | `clouds.js` | Soft cumulus over thermals, rain clouds, background clouds as thick as the real cloud cover, high cirrus, and low cloud on hillsides |
 | | `land.js` | Coastlines and countries (Natural Earth 1:50m via `world-atlas`, bundled) |
-| | `weather.js` | Wind (Open-Meteo, MET Norway backup, saved reading, stand-in), cloud cover and rain along a course, and city search |
+| | `weather.js` | Wind (Open-Meteo, MET Norway backup, saved reading, stand-in; one past hour for the Daily Sky), cloud cover and rain along a course, and city search |
 | | `geo.js` | Great-circle math, game-to-map conversion |
 | | `sun.js` | Real sun position for a time and place |
 | | `sky.js` | Day and night: sky dome, sun and moon, stars, lights, lit windows |
@@ -334,14 +362,16 @@ The plan for the next stage is in [`plan.md`](plan.md).
 | `src/journey/` | `journey.js` | The saved journey, the one-flight-a-day rule, and turning a flight into a real-map leg (drift, delivery) |
 | | `link.js` | Packing a journey into a `#letter=` link and back |
 | | `stamps.js` | The stamp collection saved on the device |
+| | `dailySky.js` | The Daily Sky: today's spot and number, the shared wind, results, streak, height profile |
+| | `skySpots.js` | The Daily Sky's list of places and throw directions |
 | `src/ui/` | `screens.js` | Setup, journey map, delivered-letter and share screens |
-| | `desk.js` | The home desk: the letter in flight, a new letter, practice |
+| | `desk.js` | The home desk: the letter in flight, a new letter, practice, the Daily Sky |
 | | `settingsPanel.js` | The settings sheet |
-| | `stampArt.js` | Stamp designs: country outlines, starters, at sea |
+| | `stampArt.js` | Stamp designs: country outlines, starters, at sea, Daily Sky |
 | | `album.js` | The stamp album page and the album on the desk |
 | | `guide.js` | The first-time flying lesson |
 | | `routemap.js` | The paper-globe route map |
-| | `share.js` | Share image and text |
+| | `share.js` | Share images and text, for letter flights and the Daily Sky |
 | | `theme.js` | The postal-paper theme for JS drawing: colours, fonts, paper grain, stamps, postmarks |
 | `src/ui/styles/` | `index.css` | Imports, in order: `tokens.css` (colours, fonts, textures), `base.css` (shared components), `hud.css` (flight screen), `screens.css` (menus), `desk.css` (home desk), `motion.css` (screen transitions) |
 | `scripts/sim/` | `*.mjs` | Headless tuning checks (see Tuning); `realCourse.mjs` builds real courses in Node; `real-pacing.mjs --cities` flies six courses through big cities (add `--no-city` to compare without the towers) |

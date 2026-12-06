@@ -8,12 +8,16 @@ import {
 import { fetchWind, searchPlaces, formatPopulation, windSourceNote } from '../environment/weather.js';
 import { bearingDeg, compass, distanceKm } from '../environment/geo.js';
 import { renderToCanvas } from './routemap.js';
-import { makeShareCanvas, shareText, stampImage } from './share.js';
+import { makeShareCanvas, shareText, stampImage, makeSkyCanvas, skyShareText } from './share.js';
+import {
+  skyFor, skyWind, skyResult, skyStreak, skyStats, beginSkyFlight, updateSkyFlight, finishSkyFlight,
+  profileBars, SKY_METRES_PER_UNIT
+} from '../journey/dailySky.js';
 import { journeyLink, letterCodeFromHash, decodeSnapshot, fromSnapshot } from '../journey/link.js';
 import { stampSVG, postmarkSVG, postmarkDate, PLANE_ART, fontsReady } from './theme.js';
 import { initDesk } from './desk.js';
 import { earnStamp } from '../journey/stamps.js';
-import { stampIdFor, SEA_ID, STARTERS, stampInfo } from './stampArt.js';
+import { stampIdFor, SEA_ID, SKY_ID, STARTERS, stampInfo } from './stampArt.js';
 import { collected } from '../journey/stamps.js';
 import { initSettingsPanel } from './settingsPanel.js';
 import { initAlbum } from './album.js';
@@ -44,7 +48,9 @@ export function initScreens(game) {
     getJourney: () => journey,
     openJourney: () => showJourney('route'),
     write: () => showSetup(),
-    practice: () => startPractice()
+    practice: () => startPractice(),
+    openSky: () => openSky(),
+    getSky: () => ({ sky: skyFor(), result: skyResult(), streak: skyStreak(), busy: skyBusy })
   });
 
   const settingsPanel = initSettingsPanel({ onClose: () => showDesk() });
@@ -57,6 +63,68 @@ export function initScreens(game) {
     hideAll();
     lastMenu = 'desk';
     desk.show();
+    warmSky();
+  }
+
+  // ---------- Daily Sky ----------
+  let skyBusy = false;
+  let flyingSky = null; // the Daily Sky being flown (its date stays put past midnight)
+  const skyCourse = (sky) => ({ pos: { lat: sky.lat, lon: sky.lon }, bearing: sky.bearing, scale: SKY_METRES_PER_UNIT / 1000 });
+
+  // fetch today's wind and land while the player looks at the desk
+  function warmSky() {
+    const sky = skyFor();
+    if (skyResult(sky.date)) return;
+    skyWind(sky).then(() => { if (game.prepareCourse) game.prepareCourse(skyCourse(sky)); }).catch(() => {});
+  }
+
+  async function openSky() {
+    const sky = skyFor();
+    if (skyResult(sky.date)) { openSkyShare(); return; }
+    if (skyBusy) return;
+    skyBusy = true;
+    desk.refresh();
+    let wind;
+    try {
+      wind = await skyWind(sky);
+    } finally {
+      skyBusy = false;
+      desk.refresh();
+    }
+    flyingSky = sky;
+    game.startFlight({ mode: 'sky', sky, realWind: wind, bearing: sky.bearing, ...skyCourse(sky) });
+  }
+
+  function onSkyThrow({ fold, aim }) {
+    if (flyingSky) beginSkyFlight(flyingSky, { fold, aim });
+  }
+  function onSkyProgress(part) {
+    if (flyingSky) updateSkyFlight(flyingSky.date, part);
+  }
+  function onSkyLanding(part) {
+    const sky = flyingSky;
+    const result = finishSkyFlight(sky.date, part);
+    const isNew = earnStamp(SKY_ID, `Daily Sky #${sky.n}, ${sky.name}`);
+    return { sky, result, streak: skyStreak(), best: skyStats().bestKm, stamp: { id: SKY_ID, isNew } };
+  }
+
+  async function openSkyShare() {
+    const r = skyResult();
+    if (!r) return;
+    hideAll();
+    game.enterMenu();
+    shareBack = showDesk;
+    const streak = skyStreak();
+    $('shareTitle').textContent = `Share your Daily Sky #${r.n}`;
+    $('shareSub').textContent = 'Everyone gets the same place and the same wind today, with one throw each. Send it to a friend and see who flies further.';
+    await fontsReady();
+    const canvas = makeSkyCanvas(r, streak, await stampImage(stampInfo(SKY_ID).svg()));
+    $('shareImg').src = canvas.toDataURL('image/png');
+    const link = `${location.origin}${location.pathname}#sky`;
+    $('shareLink').value = link;
+    $('shareLocalNote').hidden = !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    $('shareText').value = skyShareText(r, streak, profileBars(r.profile), link);
+    showSharePanel(canvas, `airmail-daily-sky-${r.n}.png`);
   }
 
   function startPractice() {
@@ -455,9 +523,23 @@ export function initScreens(game) {
 
   // ---------- share ----------
   let shareBlob = null;
+  let shareFile = 'airmail.png';
+  let shareBack = () => showJourney();
+  function showSharePanel(canvas, file) {
+    shareFile = file;
+    $('shareStatus').textContent = '';
+    shareBlob = null;
+    canvas.toBlob((b) => {
+      shareBlob = b;
+      const f = b && new File([b], shareFile, { type: 'image/png' });
+      $('shareNative').hidden = !(f && navigator.canShare && navigator.canShare({ files: [f] }));
+    }, 'image/png');
+    $('sharePanel').hidden = false;
+  }
   async function openShare(leg) {
     hideAll();
     game.enterMenu();
+    shareBack = () => showJourney();
     const delivered = journey.delivered && leg.outcome === 'delivered';
     $('shareTitle').textContent = delivered ? 'Send your letter' : 'Share this flight';
     $('shareSub').textContent = delivered
@@ -472,16 +554,9 @@ export function initScreens(game) {
     $('shareLink').value = link;
     $('shareLocalNote').hidden = !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
     $('shareText').value = shareText(journey, leg, link);
-    $('shareStatus').textContent = '';
-    shareBlob = null;
-    canvas.toBlob((b) => {
-      shareBlob = b;
-      const file = b && new File([b], `airmail-day-${leg.day}.png`, { type: 'image/png' });
-      $('shareNative').hidden = !(file && navigator.canShare && navigator.canShare({ files: [file] }));
-    }, 'image/png');
-    $('sharePanel').hidden = false;
+    showSharePanel(canvas, `airmail-day-${leg.day}.png`);
   }
-  $('shareClose').addEventListener('click', () => showJourney());
+  $('shareClose').addEventListener('click', () => shareBack());
   $('shareLinkCopy').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText($('shareLink').value);
@@ -505,14 +580,14 @@ export function initScreens(game) {
     if (!shareBlob) return;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(shareBlob);
-    a.download = `airmail-day-${lastLeg ? lastLeg.day : 1}.png`;
+    a.download = shareFile;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     $('shareStatus').textContent = 'Saved.';
   });
   $('shareNative').addEventListener('click', async () => {
     if (!shareBlob) return;
-    const file = new File([shareBlob], `airmail-day-${lastLeg ? lastLeg.day : 1}.png`, { type: 'image/png' });
+    const file = new File([shareBlob], shareFile, { type: 'image/png' });
     try {
       await navigator.share({ files: [file], text: $('shareText').value });
     } catch { /* cancelled */ }
@@ -676,6 +751,7 @@ export function initScreens(game) {
   window.addEventListener('hashchange', () => {
     const code = letterCodeFromHash();
     if (code) showLetter(code);
+    else if (location.hash === '#sky') { clearHash(); showDesk(); $('deskSky').focus(); $('deskSky').classList.add('picked'); }
   });
 
   return {
@@ -683,6 +759,12 @@ export function initScreens(game) {
       const code = letterCodeFromHash();
       if (code) { showLetter(code); return; }
       showDesk();
+      // a friend's Daily Sky link: the desk, with today's sky picked out
+      if (location.hash === '#sky') {
+        clearHash();
+        $('deskSky').focus({ preventScroll: false });
+        $('deskSky').classList.add('picked');
+      }
     },
     showJourney,
     showDesk,
@@ -691,6 +773,10 @@ export function initScreens(game) {
     backLabel: () => (lastMenu === 'journey' && journey ? 'Back to map' : 'Back to desk'),
     hasJourney: () => !!journey,
     onDailyLanding,
+    onSkyThrow,
+    onSkyProgress,
+    onSkyLanding,
+    openSkyShare,
     openShare: () => lastLeg && openShare(lastLeg),
     get journey() { return journey; }
   };

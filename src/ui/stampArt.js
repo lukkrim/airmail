@@ -82,6 +82,15 @@ export const STARTERS = [
   { id: 'starter:swallow', name: 'Swallow', color: '#2f7a5b', art: (c) => SWALLOW_ART(c) }
 ];
 
+// Sun, cloud and a plane: the Daily Sky stamp (and the desk item's art).
+export const SKY_ART = (c) => `<g fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round">
+  <circle cx="40" cy="18" r="8" fill="${c}" fill-opacity="0.25"/><path d="M40 4 v4 M40 28 v4 M26 18 h4 M50 18 h4 M30 8 l3 3 M47 25 l3 3 M50 8 l-3 3"/></g>
+  <path d="M8 40 q0 -8 8 -8 q2 -8 11 -6 q6 -5 12 1 q8 0 8 8 q0 5 -6 5 h-27 q-6 0 -6 0 Z" fill="#fff" stroke="${COLORS.ink}" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M6 16 q10 -6 20 2" fill="none" stroke="${COLORS.red}" stroke-width="1.4" stroke-dasharray="3 3"/>
+  <g transform="translate(2 8) scale(0.34) rotate(-12)" stroke="${COLORS.ink}" stroke-width="3.4" stroke-linejoin="round">
+  <polygon points="0,20 48,0 22,36" fill="#fff"/><polygon points="22,36 48,0 26,26" fill="#eef1f7"/></g>`;
+export const SKY_ID = 'sky';
+
 export const SEA_ID = 'sea';
 export const stampIdFor = (country) => (country ? `c:${country}` : SEA_ID);
 
@@ -89,6 +98,10 @@ export const stampIdFor = (country) => (country ? `c:${country}` : SEA_ID);
 export function stampInfo(id) {
   const starter = STARTERS.find((s) => s.id === id);
   if (starter) return { ...starter, svg: () => stampSVG({ art: starter.art(starter.color), label: starter.name.toUpperCase(), color: starter.color }) };
+  if (id === SKY_ID) {
+    const c = '#2b6fb0';
+    return { id, name: 'Daily Sky', color: c, svg: () => stampSVG({ art: SKY_ART(c), label: 'DAILY SKY', color: c }) };
+  }
   if (id === SEA_ID) {
     const c = '#2b7f8f';
     return { id, name: 'At sea', color: c, svg: () => stampSVG({ art: WAVES_ART(c), label: 'AT SEA', color: c }) };

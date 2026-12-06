@@ -1,10 +1,10 @@
 // The home screen: a writing desk with the letter in flight (an envelope),
 // fresh paper for a new letter, and a paper plane for practice.
-import { dist } from '../core/units.js';
+import { dist, distFine } from '../core/units.js';
 import { flownToday, kmToGo, totalKm, msUntilTomorrow } from '../journey/journey.js';
 import { stampSVG, postmarkSVG, postmarkDate, PLANE_ART } from './theme.js';
 import { fillDeskAlbum } from './album.js';
-import { stampInfo } from './stampArt.js';
+import { stampInfo, SKY_ART } from './stampArt.js';
 import { guideDone } from './guide.js';
 
 const $ = (id) => document.getElementById(id);
@@ -15,24 +15,48 @@ const el = (tag, cls, text) => {
   return e;
 };
 
+const untilTomorrow = () => {
+  const ms = msUntilTomorrow();
+  return `${Math.floor(ms / 3600000)} h ${Math.floor((ms % 3600000) / 60000)} min`;
+};
+
 /**
- * actions: { openJourney(), write(), practice() }
+ * actions: { openJourney(), write(), practice(), openSky() }
  * getJourney(): the saved journey or null
+ * getSky(): { sky, result, streak, busy } for today's Daily Sky
  */
-export function initDesk({ getJourney, openJourney, write, practice }) {
+export function initDesk({ getJourney, openJourney, write, practice, openSky, getSky }) {
   $('deskEnvelope').addEventListener('click', openJourney);
   $('deskWrite').addEventListener('click', write);
   $('deskPractice').addEventListener('click', practice);
+  $('deskSky').addEventListener('click', openSky);
   $('deskPlaneArt').innerHTML = `<svg viewBox="0 0 60 52" aria-hidden="true">${PLANE_ART}</svg>`;
+  $('deskSkyArt').innerHTML = `<svg viewBox="0 0 60 52" aria-hidden="true">${SKY_ART('#1f4f9c')}</svg>`;
+
+  function fillSky() {
+    const { sky, result, streak, busy } = getSky();
+    const days = streak > 1 ? `${streak}-day streak` : '';
+    $('deskSkyNo').textContent = `#${sky.n}`;
+    $('deskSkyTitle').textContent = `Daily Sky #${sky.n}`;
+    $('deskSkyWhere').textContent = `${sky.name}, ${sky.country}`;
+    $('deskSky').classList.toggle('done', !!result);
+    let status, cta;
+    if (result) {
+      status = [distFine(result.km), days, `next in ${untilTomorrow()}`].filter(Boolean).join(' · ');
+      cta = 'Share your flight';
+    } else {
+      status = ['One throw, the same wind for everyone', days].filter(Boolean).join(' · ');
+      cta = busy ? 'Checking the wind…' : "Fly today's sky";
+    }
+    $('deskSkyStatus').textContent = status;
+    $('deskSkyCta').textContent = cta;
+    $('deskSky').setAttribute('aria-label', `Daily Sky number ${sky.n}: ${sky.name}, ${sky.country}. ${status}. ${cta}.`);
+  }
 
   function status(j) {
     if (j.delivered) return { text: `Delivered on day ${j.legs.length} · ${dist(totalKm(j))}`, ready: true, cta: 'Send it to your friend' };
     const day = j.legs.length + 1;
-    if (flownToday(j)) {
-      const ms = msUntilTomorrow();
-      const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
-      return { text: `Day ${day} · next flight in ${h} h ${m} min`, ready: false, cta: 'See the route' };
-    }
+    if (flownToday(j)) return { text: `Day ${day} · next flight in ${untilTomorrow()}`, ready: false, cta: 'See the route' };
     return { text: `Day ${day} · ${dist(kmToGo(j))} to go`, ready: true, cta: "Throw today's flight" };
   }
 
@@ -69,6 +93,7 @@ export function initDesk({ getJourney, openJourney, write, practice }) {
         ? 'Your letter is on its way. One flight a day, carried by the real wind.'
         : 'Fold a letter into a paper plane and fly it to a friend, one flight a day on the real wind.';
       if (j) fillEnvelope(j);
+      fillSky();
       fillDeskAlbum();
       $('deskStartHere').hidden = guideDone() || !!j;
       document.body.classList.add('at-desk');
@@ -78,8 +103,10 @@ export function initDesk({ getJourney, openJourney, write, practice }) {
       document.body.classList.remove('at-desk');
     },
     refresh() {
+      if ($('deskPanel').hidden) return;
       const j = getJourney();
-      if (j && !$('deskPanel').hidden) fillEnvelope(j);
+      if (j) fillEnvelope(j);
+      fillSky();
     }
   };
 }

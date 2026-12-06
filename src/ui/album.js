@@ -1,6 +1,6 @@
 // The stamp album: a page of every stamp collected, and the album on the desk.
 import { collected, stampCount } from '../journey/stamps.js';
-import { stampInfo, COUNTRY_COUNT, SEA_ID } from './stampArt.js';
+import { stampInfo, COUNTRY_COUNT, SKY_ID } from './stampArt.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -11,7 +11,7 @@ const el = (tag, cls, text) => {
 };
 const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-const countries = () => collected().filter((s) => s.id !== SEA_ID).length;
+const countries = () => collected().filter((s) => s.id.startsWith('c:')).length;
 
 export function initAlbum({ onClose }) {
   $('albumClose').addEventListener('click', onClose);
@@ -41,7 +41,8 @@ export function initAlbum({ onClose }) {
       const cap = el('figcaption');
       cap.append(el('b', null, info.name));
       cap.append(el('span', null, `${day(s.first)}${s.route ? ` · ${s.route}` : ''}`));
-      if (s.count > 1) cap.append(el('span', 'slot-count', `Landed here ${s.count} times`));
+      if (s.id === SKY_ID) cap.append(el('span', 'slot-count', `${s.count} Daily ${s.count === 1 ? 'Sky' : 'Skies'} flown`));
+      else if (s.count > 1) cap.append(el('span', 'slot-count', `Landed here ${s.count} times`));
       fig.append(el('span', 'slot-hinge'), art, cap);
       grid.append(fig);
     }
@@ -63,7 +64,8 @@ export function fillDeskAlbum() {
     return span;
   }));
   const n = countries();
-  $('deskAlbumCount').textContent = stampCount()
+  const all = stampCount();
+  $('deskAlbumCount').textContent = n
     ? `${n} ${n === 1 ? 'country' : 'countries'} collected`
-    : 'Land somewhere new to get its stamp';
+    : all ? `${all} ${all === 1 ? 'stamp' : 'stamps'} collected` : 'Land somewhere new to get its stamp';
 }

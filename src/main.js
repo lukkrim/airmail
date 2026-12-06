@@ -26,8 +26,9 @@ import { STYLE, STYLIZED, PIXEL_HEIGHTS } from './environment/style.js';
 import { initAudio, sfx, flightAudio, audioInfo } from './audio/sound.js';
 import { buzz } from './core/haptics.js';
 import { settings, onSettings, reducedMotion } from './core/settings.js';
-import { num, dist, unit } from './core/units.js';
+import { num, numFine, dist, distFine, unit } from './core/units.js';
 import { sunPosition, guessHome } from './environment/sun.js';
+import { skyClock, profileBars, resetSkyToday } from './journey/dailySky.js';
 
 const $ = (id) => document.getElementById(id);
 const STEP = 1 / 120;
@@ -96,6 +97,11 @@ const streaks = new WindStreaks(scene);
 const trail = new Trail(scene);
 const minimap = new Minimap($('minimap'));
 
+// ---------- what's being flown ----------
+let mode = 'practice'; // practice | daily (the letter) | sky (the Daily Sky)
+let daily = null;      // a counted flight on real land: { baseBearing, bearing, realWind, day, pos, sky }
+const counted = () => mode !== 'practice'; // one throw, real wind, real land
+
 // ---------- wind ----------
 const wind = { dirDeg: CONFIG.wind.defaultDirDeg, speed: CONFIG.wind.defaultStrength, x: 0, z: 0 };
 let windLocked = false;
@@ -137,7 +143,11 @@ function applyWind() {
   wind.x = wind.speed * Math.sin(r);
   wind.z = -wind.speed * Math.cos(r);
   $('windWord').textContent = !windLocked ? 'Wind' : windSource === 'stand-in' ? 'Stand-in wind' : 'Real wind';
-  $('windNote').textContent = windSource === 'stand-in'
+  $('windNote').textContent = mode === 'sky'
+    ? (windSource === 'stand-in'
+      ? "The weather service isn't answering, so today's Daily Sky uses the stand-in wind for this place, the same for everyone. Aim the throw to change how it hits you."
+      : "Everyone flies today's Daily Sky on the same real wind: this place at midnight UTC last night. Aim the throw to change how it hits you.")
+    : windSource === 'stand-in'
     ? "The weather services aren't answering, so today's flight uses a light stand-in wind. Aim the throw to change how it hits you."
     : windSource === 'saved'
       ? 'Today\'s flight uses the last real wind saved near your plane. Aim the throw to change how it hits you.'
@@ -237,14 +247,13 @@ function finishFold() {
 
 // ---------- state ----------
 let state = 'menu'; // menu | aim | flying | landed
-let mode = 'practice'; // practice | daily
-let daily = null;      // { baseBearing, bearing, realWind, day }
-const flight = { time: 0, maxAgl: 0, climbTime: 0, trailTimer: 0, start: new THREE.Vector3(), dist: 0 };
+const flight = { time: 0, maxAgl: 0, climbTime: 0, trailTimer: 0, start: new THREE.Vector3(), dist: 0, profile: [], profileTimer: 0 };
+let skySaveTimer = 0;
 const bests = {};
 
 function throwPlane() {
   if (state === 'menu' || state === 'flying' || courseBusy) return;
-  if (state === 'landed' && mode === 'daily') return; // one counted flight a day
+  if (state === 'landed' && counted()) return; // one counted flight a day
   state = 'flying';
   finishFold();
   if (guide) guide.onThrow();
@@ -252,7 +261,9 @@ function throwPlane() {
   buzz('throw');
   plane.reset(foldKey, launchPos);
   flight.time = 0; flight.maxAgl = 0; flight.climbTime = 0; flight.trailTimer = 0; flight.dist = 0;
+  flight.profile = [0]; flight.profileTimer = 1;
   flight.start.copy(launchPos);
+  if (mode === 'sky') { screens.onSkyThrow({ fold: foldKey, aim: +$('aim').value }); skySaveTimer = 1; }
   trail.clear();
   trail.add(plane.pos, 0);
   climbLock = true;
@@ -309,7 +320,7 @@ function describeLanding(kind, x, z) {
 
 const fmtM = (m) => `${Math.round(m).toLocaleString('en-US')} m`;
 let kmScale = CONFIG.kmPerUnit; // km per game unit for the current flight
-const fmtKm = (m) => num(m * kmScale);
+const fmtKm = (m) => (mode === 'sky' ? numFine : num)(m * kmScale); // the Daily Sky's short flights get a decimal
 
 function land(kind) {
   state = 'landed';
@@ -332,21 +343,34 @@ function land(kind) {
     window.__airmail.lastLeg = res.leg;
     landStamp = res.stamp;
   }
-  fillPostcard(isDaily, window.__airmail.lastLeg && isDaily ? window.__airmail.lastLeg : null, isDaily ? landStamp : null);
+  let skyRes = null;
+  if (mode === 'sky') {
+    const where = describeLanding(kind, plane.pos.x, plane.pos.z);
+    flight.profile.push(0);
+    skyRes = screens.onSkyLanding({ km: d * kmScale, time: flight.time, maxAgl: flight.maxAgl, kind, where, profile: flight.profile });
+    const s = skyRes.streak;
+    $('landWhere').textContent = where;
+    $('resKm').textContent = numFine(d * kmScale);
+    $('resToGo').textContent = `${s > 1 ? `${s} days in a row. ` : ''}Everyone flew this same sky today: share it and compare. A new Daily Sky opens at midnight.`;
+    $('resToGo').hidden = false;
+    window.__airmail.lastSky = skyRes.result;
+  }
+  fillPostcard(isDaily, window.__airmail.lastLeg && isDaily ? window.__airmail.lastLeg : null, isDaily ? landStamp : skyRes ? skyRes.stamp : null);
   if (guide) guide.onLand({ km: d * kmScale, hasJourney: screens.hasJourney() });
-  $('againBtn').hidden = isDaily;
-  $('changeBtn').hidden = isDaily;
+  $('againBtn').hidden = counted();
+  $('changeBtn').hidden = counted();
   $('mapBtn').hidden = !isDaily;
-  $('shareBtn').hidden = !isDaily;
+  $('shareBtn').hidden = !counted();
+  $('shareBtn').classList.toggle('primary', mode === 'sky');
   $('landBackBtn').hidden = isDaily;
   $('resDist').textContent = fmtM(d);
   $('resTime').textContent = `${Math.round(flight.time)} s`;
   $('resHigh').textContent = fmtM(flight.maxAgl);
   $('resClimb').textContent = `${Math.round(flight.climbTime)} s`;
-  $('resBestLabel').textContent = `Best ${CONFIG.folds[foldKey].name} ·`;
-  $('resBest').textContent = dist(bests[foldKey] * kmScale);
+  $('resBestLabel').textContent = skyRes ? 'Your longest Daily Sky ·' : `Best ${CONFIG.folds[foldKey].name} ·`;
+  $('resBest').textContent = skyRes ? distFine(skyRes.best) : dist(bests[foldKey] * kmScale);
   landingSound(kind, isDaily && window.__airmail.lastLeg ? window.__airmail.lastLeg.outcome : null);
-  $('resNew').hidden = !(isBest && prev > 0);
+  $('resNew').hidden = !(isBest && prev > 0) || mode === 'sky';
   showCard($('landPanel'));
   $('touch').hidden = true;
   $('stall').hidden = true;
@@ -360,11 +384,12 @@ function fillPostcard(isDaily, leg, stamp) {
   const f = CONFIG.folds[foldKey];
   const delivered = leg && leg.outcome === 'delivered';
   const j = isDaily ? screens.journey : null;
-  $('landEyebrow').textContent = delivered ? `Day ${leg.day} · delivered` : isDaily ? `Day ${daily.day} · postcard` : 'Practice flight';
+  const sky = mode === 'sky' ? daily.sky : null;
+  $('landEyebrow').textContent = delivered ? `Day ${leg.day} · delivered` : isDaily ? `Day ${daily.day} · postcard` : sky ? `Daily Sky #${sky.n} · postcard` : 'Practice flight';
   $('landMarks').innerHTML =
     postmarkSVG({
-      top: delivered ? 'DELIVERED' : isDaily ? 'AIRMAIL' : 'PRACTICE',
-      bottom: isDaily ? `DAY ${daily.day}` : f.name.toUpperCase(),
+      top: delivered ? 'DELIVERED' : isDaily ? 'AIRMAIL' : sky ? 'DAILY SKY' : 'PRACTICE',
+      bottom: isDaily ? `DAY ${daily.day}` : sky ? `#${sky.n}` : f.name.toUpperCase(),
       lines: postmarkDate(),
       waves: false
     }) +
@@ -377,6 +402,7 @@ function fillPostcard(isDaily, leg, stamp) {
   if (stamp && stamp.isNew) $('resStamp').textContent = `New stamp: ${stampInfo(stamp.id).name}`;
   const lines = j
     ? [`To ${j.toName || 'my friend'},`, j.to.name]
+    : sky ? [`Daily Sky #${sky.n},`, sky.name]
     : ['Practice flight,', 'no letter aboard'];
   $('landAddress').replaceChildren(...lines.map((t) => Object.assign(document.createElement('span'), { textContent: t })));
 }
@@ -425,10 +451,12 @@ function homePlace() {
 const sunHaze = new THREE.Color();
 const raysCol = new THREE.Color();
 function updateSky() {
-  const today = state !== 'menu' && mode === 'daily' && daily && daily.pos;
+  const today = state !== 'menu' && counted() && daily && daily.pos;
   const forced = settings.time === 'auto' ? null : settings.time;
   const real = groundInfo(); // a real-land test course: the sun over that place
-  sky.set(now(), today ? daily.pos : real || homePlace(), today ? daily.bearing : real ? real.bearing : 0, forced);
+  // the Daily Sky is always flown in the early afternoon there
+  const when = today && mode === 'sky' ? skyClock(daily.sky) : now();
+  sky.set(when, today ? daily.pos : real || homePlace(), today ? daily.bearing : real ? real.bearing : 0, forced);
   world.setLight(sky.day, sky.glow);
   // the air: haze glows towards the sun; valley mist is lit like the sky
   AIR.fogSun.value.copy(sky.sunDir);
@@ -453,7 +481,9 @@ let skyTimer = 0;
 function updateAimLabel() {
   const off = +$('aim').value;
   daily.bearing = (daily.baseBearing + off + 360) % 360;
-  const side = off === 0 ? 'straight at your friend' : `${Math.abs(off)}° ${off < 0 ? 'left' : 'right'} of your friend`;
+  const side = mode === 'sky'
+    ? (off === 0 ? 'straight ahead' : `${Math.abs(off)}° ${off < 0 ? 'left' : 'right'}`)
+    : off === 0 ? 'straight at your friend' : `${Math.abs(off)}° ${off < 0 ? 'left' : 'right'} of your friend`;
   $('aimLabel').textContent = `${compass(daily.bearing)} (${Math.round(daily.bearing)}°) · ${side}`;
   setRealWind(daily.realWind, daily.bearing);
   updateSky();
@@ -501,7 +531,8 @@ function applyCourse(ground, skies, key) {
   updateSky();
 }
 
-const dailyCourse = (d) => ({ lat: d.pos.lat, lon: d.pos.lon, bearing: d.bearing, metresPerUnit: kmScale * 1000 });
+// the Daily Sky leaves out today's clouds and rain (they change through the day), so it's the same for everyone
+const dailyCourse = (d) => ({ lat: d.pos.lat, lon: d.pos.lon, bearing: d.bearing, metresPerUnit: kmScale * 1000, fair: !!d.sky });
 const courseKeyOf = (o) => `${o.lat.toFixed(4)},${o.lon.toFixed(4)},${Math.round(o.bearing)},${o.metresPerUnit.toFixed(1)}`;
 
 // clouds and rain along the course, from today's weather
@@ -520,7 +551,7 @@ async function useCourse(target) {
   if (!target) { applyCourse(null, null, 'valley'); setCourseBusy(false); return true; }
   setCourseBusy(true);
   try {
-    const [g, skies] = await Promise.all([loadRealGround(target), key === 'dev' ? null : skiesFor(target)]);
+    const [g, skies] = await Promise.all([loadRealGround(target), key === 'dev' || target.fair ? null : skiesFor(target)]);
     if (job !== courseJob) return false;
     courseNote = '';
     applyCourse(g, skies, key);
@@ -544,7 +575,7 @@ function prepareCourse({ pos, bearing, scale }) {
 }
 
 function refreshFoldSub() {
-  if (mode !== 'daily' || !daily) return;
+  if (!counted() || !daily) return;
   const g = realGround();
   const p = g && g.placeNear(LAUNCH.x, LAUNCH.z - 400);
   const over = courseNote || (p ? `over the land near ${p.name}` : '');
@@ -555,12 +586,17 @@ function startFlight(opts) {
   if (mode === 'practice') { practiceWind.dirDeg = wind.dirDeg; practiceWind.speed = wind.speed; }
   mode = opts.mode;
   kmScale = opts.scale || CONFIG.kmPerUnit;
-  if (mode === 'daily') {
-    daily = { baseBearing: opts.bearing, bearing: opts.bearing, realWind: opts.realWind, day: opts.day, pos: opts.pos };
-    $('foldTitle').textContent = `Day ${opts.day} · today's flight`;
+  if (counted()) {
+    daily = { baseBearing: opts.bearing, bearing: opts.bearing, realWind: opts.realWind, day: opts.day, pos: opts.pos, sky: opts.sky || null };
     const src = opts.realWind && opts.realWind.source;
-    daily.sub = `This one counts · a typical flight goes about ${dist(opts.typicalKm)}${opts.boost > 1 ? ` (catch-up ${opts.boost.toFixed(1)}×)` : ''}` +
-      (src === 'stand-in' ? ' · stand-in wind today' : src === 'saved' ? ' · last saved wind' : '');
+    if (mode === 'sky') {
+      $('foldTitle').textContent = `Daily Sky #${opts.sky.n} · ${opts.sky.name}`;
+      daily.sub = 'One throw · the same place and wind for everyone today' + (src === 'stand-in' ? ' · stand-in wind' : '');
+    } else {
+      $('foldTitle').textContent = `Day ${opts.day} · today's flight`;
+      daily.sub = `This one counts · a typical flight goes about ${dist(opts.typicalKm)}${opts.boost > 1 ? ` (catch-up ${opts.boost.toFixed(1)}×)` : ''}` +
+        (src === 'stand-in' ? ' · stand-in wind today' : src === 'saved' ? ' · last saved wind' : '');
+    }
     $('foldSub').textContent = daily.sub;
     $('hintR').hidden = true;
     $('aimRow').hidden = false;
@@ -581,17 +617,17 @@ function startFlight(opts) {
     applyWind();
     useCourse(null);
   }
-  $('backBtn').textContent = mode === 'daily' ? 'Back to map' : screens.backLabel();
+  $('backBtn').textContent = mode === 'daily' ? 'Back to map' : mode === 'sky' ? 'Back to desk' : screens.backLabel();
   $('landBackBtn').textContent = $('backBtn').textContent;
   toAim();
 }
-const backToMenu = () => (mode === 'daily' ? screens.showJourney() : screens.back());
+const backToMenu = () => (mode === 'daily' ? screens.showJourney() : mode === 'sky' ? screens.showDesk() : screens.back());
 
 $('throwBtn').addEventListener('click', (e) => { e.currentTarget.blur(); throwPlane(); });
 $('backBtn').addEventListener('click', backToMenu);
 $('landBackBtn').addEventListener('click', backToMenu);
 $('mapBtn').addEventListener('click', () => screens.showJourney('leg'));
-$('shareBtn').addEventListener('click', () => screens.openShare());
+$('shareBtn').addEventListener('click', () => (mode === 'sky' ? screens.openSkyShare() : screens.openShare()));
 $('againBtn').addEventListener('click', (e) => { e.currentTarget.blur(); throwPlane(); });
 $('changeBtn').addEventListener('click', (e) => { e.currentTarget.blur(); toAim(); setWindOpen(true); });
 
@@ -618,6 +654,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (!e.repeat && state === 'landed' && mode === 'daily') { screens.showJourney('leg'); return; }
+    if (!e.repeat && state === 'landed' && mode === 'sky') { screens.openSkyShare(); return; }
     if (!e.repeat && state !== 'flying') { throwPlane(); return; }
   }
   if (e.code === 'KeyR' && !e.repeat && mode === 'practice') { state = 'landed'; throwPlane(); return; }
@@ -830,6 +867,8 @@ function simulate(dt) {
     if (plane.vel.y > 0) flight.climbTime += STEP;
     flight.trailTimer -= STEP;
     if (flight.trailTimer <= 0) { flight.trailTimer = 0.2; trail.add(p, plane.vel.y); }
+    flight.profileTimer -= STEP;
+    if (flight.profileTimer <= 0 && flight.profile.length < 900) { flight.profileTimer = 1; flight.profile.push(Math.round(Math.max(0, p.y - surf))); }
     if (ground < SEA_LEVEL && p.y <= SEA_LEVEL + 0.2) { p.y = SEA_LEVEL + 0.2; land('water'); }
     else if (ground >= SEA_LEVEL && p.y <= ground + 0.3) { p.y = ground + 0.3; land('ground'); }
     else if (buildingHit(p.x, p.y, p.z)) land('roof');
@@ -843,6 +882,11 @@ function frame(now) {
   t += dt;
   readInput();
   if (state === 'flying') simulate(dt);
+  if (state === 'flying' && mode === 'sky' && (skySaveTimer -= dt) <= 0) {
+    // the Daily Sky counts from the throw: closing the page keeps what was flown so far
+    skySaveTimer = 1;
+    screens.onSkyProgress({ km: flight.dist * kmScale, time: flight.time, maxAgl: flight.maxAgl, profile: flight.profile });
+  }
   else if (state === 'aim' || state === 'menu') {
     plane.pos.copy(launchPos);
     plane.pos.y += Math.sin(t * 2) * 0.15;
@@ -917,6 +961,9 @@ window.__airmail = {
   advance(sec) { readInput(); for (let i = 0; i < sec / STEP && state === 'flying'; i++) simulate(STEP); return state; },
   lastFlight: null,
   lastLeg: null,
+  lastSky: null,
+  profileBars,
+  resetSkyToday,
   sky,
   scene,
   camera,

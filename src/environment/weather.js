@@ -106,6 +106,19 @@ export async function fetchWind(p) {
   return wind;
 }
 
+/**
+ * The real wind at 10 m at one past hour (UTC, "2026-12-04T00:00"), from
+ * Open-Meteo. Past hours don't change much between model runs, so everyone
+ * asking for the same hour gets nearly the same answer (Daily Sky).
+ */
+export async function fetchWindAtHour(p, hour) {
+  const d = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(3)}&longitude=${p.lon.toFixed(3)}` +
+    `&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=GMT&start_hour=${hour}&end_hour=${hour}`, 5000);
+  const speed = d.hourly && d.hourly.wind_speed_10m[0], fromDeg = d.hourly && d.hourly.wind_direction_10m[0];
+  if (!Number.isFinite(speed) || !Number.isFinite(fromDeg)) throw new Error('no wind for that hour');
+  return { speed, fromDeg, source: 'open-meteo' };
+}
+
 // How to describe the wind's source to the player (empty for the usual service).
 export function windSourceNote(w) {
   if (!w || w.source === 'open-meteo') return '';

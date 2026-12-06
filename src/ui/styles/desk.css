@@ -45,7 +45,7 @@ body.at-desk #ui::before { display: none; }
 
 /* the envelope with the letter in flight */
 .desk-envelope {
-  grid-row: span 2; aspect-ratio: 1.62; width: 100%; transform: rotate(-2deg);
+  grid-row: span 3; aspect-ratio: 1.62; width: 100%; transform: rotate(-2deg);
   border: 11px solid transparent; border-radius: 3px;
   background: var(--grain) padding-box, var(--fibres) padding-box, linear-gradient(var(--card), var(--card)) padding-box, var(--stripes) border-box;
   background-color: var(--card);
@@ -106,7 +106,7 @@ body.at-desk #ui::before { display: none; }
 .plane-art svg { width: 86px; height: auto; overflow: visible; transform: rotate(-8deg); }
 
 /* when nothing is in flight, the paper takes the envelope's place */
-.desk-envelope[hidden] ~ .desk-paper { grid-row: span 2; flex-direction: column; align-items: flex-start; transform: rotate(-1.5deg); }
+.desk-envelope[hidden] ~ .desk-paper { grid-row: span 3; flex-direction: column; align-items: flex-start; transform: rotate(-1.5deg); }
 .desk-envelope[hidden] ~ .desk-paper .paper-sheet { width: 100%; height: 190px; --lh: 30px; font-size: 22px; padding-left: 44px; }
 .desk-envelope[hidden] ~ .desk-paper .paper-sheet { background-image:
     linear-gradient(90deg, transparent 33px, rgba(196, 38, 46, 0.45) 33px 34.5px, transparent 34.5px),
@@ -184,13 +184,35 @@ body.at-desk #ui::before { display: none; }
 .desk-album:hover .fan-stamp:nth-child(1) { transform: rotate(-14deg) translate(-4px, -3px); }
 .desk-album:hover .fan-stamp:nth-child(3) { transform: rotate(16deg) translate(4px, -5px); }
 
+/* ---------- the Daily Sky: a small sky-blue card ---------- */
+.desk-sky { display: flex; align-items: center; gap: 16px; transform: rotate(1.5deg); }
+.desk-sky:hover { transform: rotate(0.5deg) translateY(-4px); }
+.sky-card {
+  position: relative; flex: none; width: 118px; height: 96px; border-radius: 3px; border: 5px solid var(--card);
+  background: linear-gradient(#8dbbe4, #e4eff5); display: grid; place-items: center;
+  box-shadow: 0 1px 1px rgba(60, 38, 10, 0.25), 0 10px 18px -6px rgba(60, 38, 10, 0.45); transition: box-shadow 0.18s;
+}
+.desk-sky:hover .sky-card { box-shadow: 0 2px 2px rgba(60, 38, 10, 0.22), 0 18px 26px -8px rgba(60, 38, 10, 0.5); }
+.sky-art svg { width: 76px; height: auto; display: block; }
+.sky-no {
+  position: absolute; right: -10px; bottom: -10px; padding: 2px 7px; border-radius: 3px; transform: rotate(-4deg);
+  font-size: 12px; font-weight: 900; letter-spacing: 0.06em; color: #fff; background: var(--blue);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); font-variant-numeric: tabular-nums;
+}
+.desk-sky.done .sky-no { background: var(--pencil); }
+.desk-sky.picked .sky-card { outline: 3px dashed var(--red); outline-offset: 7px; }
+#deskSkyStatus { font-variant-numeric: tabular-nums; }
+:root[data-time='night'] .sky-card { background: linear-gradient(#3e5f8f, #a9c3d6); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4), 0 14px 22px -6px rgba(0, 0, 0, 0.6); }
+
 /* envelope spans the right-hand column, however many items sit there */
-.desk-items:has(#deskWrite:not([hidden])):has(#deskEnvelope:not([hidden])) .desk-envelope { grid-row: span 3; }
+.desk-items:has(#deskWrite:not([hidden])):has(#deskEnvelope:not([hidden])) .desk-envelope { grid-row: span 4; }
 @media (max-width: 640px) {
   .album-book { width: 96px; height: 80px; }
   .fan-stamp { width: 34px; top: 12px; }
   .fan-stamp:nth-child(1) { left: 16px; } .fan-stamp:nth-child(2) { left: 34px; } .fan-stamp:nth-child(3) { left: 52px; }
-  .desk-album { transform: none; }
+  .desk-album, .desk-sky { transform: none; }
+  .sky-card { width: 96px; height: 80px; }
+  .sky-art svg { width: 62px; }
   .desk-items:has(#deskWrite:not([hidden])):has(#deskEnvelope:not([hidden])) .desk-envelope { grid-row: auto; }
 }
 

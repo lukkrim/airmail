@@ -381,17 +381,30 @@ own conditions allowed. Chosen: **Daily Sky** for the shared competition and
 and the pacing simulator), so it can move earlier than C and D.
 
 ### F1. Daily Sky (the shared flight)
-- [ ] One throw a day for everyone: the same real place, the same real wind
-      (a snapshot taken at midnight UTC), the same course. One attempt.
-- [ ] The place is picked from a seeded list of good spots (coasts, ridges,
-      valleys), so every device picks the same one without a server.
-- [ ] Separate from the letter: it doesn't move the letter, and the letter
+First version without a server (2026-12-05): everything below is checked
+except rank, which needs F3.
+- [x] One throw a day for everyone: the same real place, the same real wind
+      (the spot's wind at 00:00 UTC the night before, rounded to 0.5 m/s and
+      5°), the same course at true scale (8 m a unit), without today's
+      clouds and rain. One attempt: it counts from the throw, and closing the
+      page keeps the distance flown so far.
+- [x] The place is picked from a seeded list of 32 good spots (coasts, ridges,
+      valleys, a few cities; `src/journey/skySpots.js`), so every device picks
+      the same one without a server. No spot repeats within a pass through
+      the list; spots in polar twilight that day swap with one half a list
+      away. The sky is always drawn in the early afternoon there.
+- [x] Separate from the letter: it doesn't move the letter, and the letter
       flight stays personal.
-- [ ] Results: distance, time aloft, and rank (world and friends).
-- [ ] Share card with the rank, like "#212 of 4,000", and a link that opens
-      today's Daily Sky.
-- [ ] A Daily Sky stamp or postmark for the album, and a streak counter.
-- [ ] Desk: a Daily Sky item beside the letter envelope.
+- [x] Results: distance (one decimal), time aloft and highest point, saved on
+      the device. Rank (world and friends) waits for F3.
+- [x] Share card and text with the height profile (block characters in the
+      text), the streak and a `#sky` link that opens the desk with today's
+      Daily Sky picked out. Rank goes on the card once F3 exists.
+- [x] A Daily Sky stamp for the album (counts the days flown), a postmark on
+      the landing postcard, and a streak counter.
+- [x] Desk: a Daily Sky item beside the letter envelope.
+- [ ] Watch whether people come back for it (needs the playtest, or F3's
+      counts).
 
 ### F2. Par for letter flights
 - [ ] For each day's letter course, a reference pilot (the simulator in
