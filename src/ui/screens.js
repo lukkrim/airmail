@@ -10,7 +10,7 @@ import { bearingDeg, compass, distanceKm } from '../environment/geo.js';
 import { renderToCanvas } from './routemap.js';
 import { makeShareCanvas, shareText, stampImage, makeSkyCanvas, skyShareText } from './share.js';
 import {
-  skyFor, skyWind, skyResult, skyStreak, skyStats, beginSkyFlight, updateSkyFlight, finishSkyFlight,
+  skyFor, skyWind, skyResult, skyStreak, skyStats, beginSkyFlight, updateSkyFlight, finishSkyFlight, setSkyReference,
   profileBars, SKY_METRES_PER_UNIT
 } from '../journey/dailySky.js';
 import { journeyLink, letterCodeFromHash, decodeSnapshot, fromSnapshot } from '../journey/link.js';
@@ -107,6 +107,15 @@ export function initScreens(game) {
     const isNew = earnStamp(SKY_ID, `Daily Sky #${sky.n}, ${sky.name}`);
     return { sky, result, streak: skyStreak(), best: skyStats().bestKm, stamp: { id: SKY_ID, isNew } };
   }
+
+  function onSkyReference(date, km) {
+    setSkyReference(date, km);
+    desk.refresh();
+  }
+  const skyReferenceFor = (date) => {
+    const r = skyResult(date);
+    return r && r.ref != null ? r.ref : null;
+  };
 
   async function openSkyShare() {
     const r = skyResult();
@@ -776,6 +785,8 @@ export function initScreens(game) {
     onSkyThrow,
     onSkyProgress,
     onSkyLanding,
+    onSkyReference,
+    skyReferenceFor,
     openSkyShare,
     openShare: () => lastLeg && openShare(lastLeg),
     get journey() { return journey; }

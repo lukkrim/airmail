@@ -132,11 +132,21 @@ show the frame rate, quality level and drawing load in a corner, and
   that place and day, which is also the same for everyone. The course is at
   true scale (8 m a unit) and leaves out the live clouds and rain. The sky is
   drawn in the early afternoon there.
+- **Reference pilot.** After landing, `src/flight/pilot.js` flies the same
+  sky straight ahead in a glider on the same wind (about 60 ms; the course
+  data is swapped in and back). The score is your distance over its
+  distance ("1.30× the reference pilot"), on the landing card, desk and
+  share card. It glides near best speed and circles in the nearest thermal
+  it can reach over the terrain; it doesn't work ridges or dodge rain.
 - **One throw.** The result is saved at the throw and every second in flight,
   so reloading can't buy a second attempt. Console: `__airmail.resetSkyToday()`
   forgets today's throw for testing.
-- **Saved.** `airmail.sky.v1` in localStorage: results by date (kept about 400
-  days) and today's wind.
+- **Saved.** `airmail.sky.v1` in localStorage: results by date (with the
+  reference distance, kept about 400 days) and today's wind.
+- **Checking spots.** `node scripts/sim/sky-spots.mjs` builds every spot in
+  Node and flags weak ones; `sky-bearings.mjs "<spot>"` tries other throw
+  directions; `sky-ref-check.mjs "<spot>" <speed> <fromDeg>` prints the
+  reference distance for a real wind, to compare with the game.
 
 ### Links
 
@@ -356,7 +366,8 @@ The plan for the next stage is in [`plan.md`](plan.md).
 | | `geo.js` | Great-circle math, game-to-map conversion |
 | | `sun.js` | Real sun position for a time and place |
 | | `sky.js` | Day and night: sky dome, sun and moon, stars, lights, lit windows |
-| `src/flight/` | `plane.js` | Flight physics (lift and drag model, stall, loops) and the three plane meshes |
+| `src/flight/` | `pilot.js` | The reference pilot (Daily Sky score and the spot checks) |
+| | `plane.js` | Flight physics (lift and drag model, stall, loops) and the three plane meshes |
 | | `effects.js` | Wind streaks and the flight trail |
 | | `minimap.js` | The course map |
 | `src/journey/` | `journey.js` | The saved journey, the one-flight-a-day rule, and turning a flight into a real-map leg (drift, delivery) |
@@ -374,7 +385,7 @@ The plan for the next stage is in [`plan.md`](plan.md).
 | | `share.js` | Share images and text, for letter flights and the Daily Sky |
 | | `theme.js` | The postal-paper theme for JS drawing: colours, fonts, paper grain, stamps, postmarks |
 | `src/ui/styles/` | `index.css` | Imports, in order: `tokens.css` (colours, fonts, textures), `base.css` (shared components), `hud.css` (flight screen), `screens.css` (menus), `desk.css` (home desk), `motion.css` (screen transitions) |
-| `scripts/sim/` | `*.mjs` | Headless tuning checks (see Tuning); `realCourse.mjs` builds real courses in Node; `real-pacing.mjs --cities` flies six courses through big cities (add `--no-city` to compare without the towers) |
+| `scripts/sim/` | `*.mjs` | Headless tuning checks (see Tuning); `realCourse.mjs` builds real courses in Node; `real-pacing.mjs --cities` flies six courses through big cities (add `--no-city` to compare without the towers); `sky-spots.mjs`, `sky-bearings.mjs`, `sky-ref-check.mjs` check the Daily Sky spots |
 | `scripts/blender/` | `build_kit.py` and `model_*.py` | The model kit, built from code in Blender: run `build_kit.py` there (or through the Blender MCP) to rebuild `public/models/*.glb` and preview renders |
 | `scripts/blender/` | `build_shophouse.py`, `model_shophouse.py`, `kit_real.py` | The realistic test house: run headless with `Blender -b --factory-startup --python scripts/blender/build_shophouse.py`; it renders, bakes and exports `public/models/house_shop.glb` |
 | `src/environment/` | `models.js` | Loads detailed Blender models (the realistic test shop-house) |

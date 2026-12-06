@@ -5,12 +5,12 @@
 // card and text carry the comparison between friends.
 import { todayKey } from './journey.js';
 import { fetchWindAtHour, standInWind } from '../environment/weather.js';
-import { SKY_SPOTS } from './skySpots.js';
+import { SKY_SPOTS, SKY_METRES_PER_UNIT } from './skySpots.js';
 
 const KEY = 'airmail.sky.v1';
 const FIRST = Date.UTC(2026, 11, 5); // the date of Daily Sky #1
 const KEEP_DAYS = 400;               // results older than this are dropped
-export const SKY_METRES_PER_UNIT = 8; // true scale: one game unit is 8 m
+export { SKY_METRES_PER_UNIT };
 
 // Days are counted on the player's own calendar, like the letter's flights.
 const utcOf = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
@@ -133,6 +133,14 @@ export function finishSkyFlight(date, part) {
   Object.assign(r, part, { done: true });
   store();
   return r;
+}
+
+/** The reference pilot's distance for a date's Daily Sky (km), once worked out. */
+export function setSkyReference(date, km) {
+  const r = saved.results[date];
+  if (!r) return;
+  r.ref = km;
+  store();
 }
 
 /** Days in a row with a Daily Sky flown, up to today (or yesterday, before today's throw). */

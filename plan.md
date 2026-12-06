@@ -29,8 +29,8 @@ so the next steps test that before building more.
 1. **Playtest with 2–3 people who haven't seen the game** (half an hour, see
    G1). Give them the live link, explain nothing, watch the first flight.
    Everything after this may move depending on what it shows.
-2. **Check every Daily Sky spot flies well** and give the Daily Sky a
-   reference-pilot score (G3). Cheap, and it's the first half of par (F2).
+2. ~~**Check every Daily Sky spot flies well** and give the Daily Sky a
+   reference-pilot score (G3).~~ Done 2026-12-06.
 3. **Show where the air rises and sinks** (C3 and G2): rain shafts, thermal
    markers, ridge lift hints, so the lift rules can be seen.
 4. **Real phones and an installable app** (Phase E): iOS Safari and Android
@@ -520,13 +520,24 @@ playtest; strike what the playtest shows doesn't matter.
       motion).
 
 ### G3. Daily Sky follow-ups
-- [ ] Spot check (`scripts/sim/`): build every spot's course in Node, fly the
-      reference pilot on a few winds, and flag spots that are dull (no lift),
-      impossible (cliff ahead, all sea) or broken (map didn't load). Fix the
-      bearing or swap the spot.
-- [ ] Reference-pilot score: the simulator flies today's Daily Sky with the
-      same wind; the card says "1.3× the reference pilot". It gives the
-      number meaning without a server, and it's the core of par (F2).
+- [x] Spot check (2026-12-06, `scripts/sim/sky-spots.mjs`): builds every
+      spot's course in Node, flies hands-off and the reference pilot on 12
+      winds, and flags spots with little lift, short or very long flights,
+      near-instant landings, mostly sea or a failed build.
+      `sky-bearings.mjs` tries 12 throw directions for one spot. First run:
+      18 of 32 flagged, mostly because the pilot flew into hillsides; after
+      fixing the pilot and turning six spots (Bergen, Queenstown, Dolomites,
+      Dover, Lofoten, Table Mountain), only three scenic coasts are left
+      flagged as "mostly sea", which is fine. Median reference flight 15.7 km.
+- [x] Reference-pilot score (2026-12-06): the reference pilot
+      (`src/flight/pilot.js`, shared by the game and the Node checks) flies
+      today's Daily Sky straight ahead in a glider on the same wind, right
+      after the player lands (about 60 ms). The landing card, desk, share
+      text and share card show "0.41× the reference pilot". The same spot
+      and wind give the same number in the browser and in Node
+      (`sky-ref-check.mjs`), so a server can check it later. The pilot steers
+      for the nearest thermal it can reach over the terrain and circles up;
+      it doesn't work ridges or dodge rain, so good players beat it.
 - [ ] After landing, show the reference pilot's path on the minimap as a
       dotted line, so the player sees the lift they missed.
 - [ ] Practise yesterday's sky: fly any past Daily Sky without it counting.

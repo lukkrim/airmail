@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { CONFIG } from './core/config.js';
 import {
   groundHeight, surfaceHeight, verticalAir, buildingHit, zoneAt, coverAt, COVER,
-  LAUNCH, SEA_LEVEL, groundInfo, realGround, setGround, BUILDINGS
+  LAUNCH, SEA_LEVEL, groundInfo, realGround, setGround, skiesInfo, BUILDINGS
 } from './environment/world.js';
+import { flyReference } from './flight/pilot.js';
 import { buildWorld } from './environment/worldView.js';
 import { loadRealGround, groundFromURL } from './environment/course.js';
 import { fetchSkies } from './environment/weather.js';
@@ -121,10 +122,18 @@ function windLine(w) {
   if (w && w.source === 'saved') return 'The wind is the last real reading saved near your plane.';
   return 'The wind is the real wind at your plane right now.';
 }
+// The game's wind (relative to the throw) from a real wind and a throw bearing.
+function relWind(real, bearing) {
+  const speed = Math.round(Math.min(CONFIG.wind.maxStrength, real.speed * CONFIG.journey.windScale) * 10) / 10;
+  const dirDeg = Math.round(normDeg((real.fromDeg + 180) % 360 - bearing));
+  const r = (dirDeg * Math.PI) / 180;
+  return { speed, dirDeg, x: speed * Math.sin(r), z: -speed * Math.cos(r) };
+}
 function setRealWind(real, bearing) {
   windSource = real.source || 'open-meteo';
-  wind.speed = Math.round(Math.min(CONFIG.wind.maxStrength, real.speed * CONFIG.journey.windScale) * 10) / 10;
-  wind.dirDeg = Math.round(normDeg((real.fromDeg + 180) % 360 - bearing));
+  const w = relWind(real, bearing);
+  wind.speed = w.speed;
+  wind.dirDeg = w.dirDeg;
   applyWind();
 }
 function windName(dir, speed) {
@@ -345,15 +354,24 @@ function land(kind) {
   }
   let skyRes = null;
   if (mode === 'sky') {
+    const flown = daily;
     const where = describeLanding(kind, plane.pos.x, plane.pos.z);
     flight.profile.push(0);
     skyRes = screens.onSkyLanding({ km: d * kmScale, time: flight.time, maxAgl: flight.maxAgl, kind, where, profile: flight.profile });
     const s = skyRes.streak;
     $('landWhere').textContent = where;
     $('resKm').textContent = numFine(d * kmScale);
-    $('resToGo').textContent = `${s > 1 ? `${s} days in a row. ` : ''}Everyone flew this same sky today: share it and compare. A new Daily Sky opens at midnight.`;
+    const skyLine = (ref) => (ref ? `${scoreText(skyRes.result.km, ref)}, who flew ${distFine(ref)}. ` : '') +
+      `${s > 1 ? `${s} days in a row. ` : ''}Everyone flew this same sky today: share it and compare. A new Daily Sky opens at midnight.`;
+    $('resToGo').textContent = skyLine(null);
     $('resToGo').hidden = false;
     window.__airmail.lastSky = skyRes.result;
+    // the reference pilot flies the same sky (straight ahead, glider), once the card is up
+    setTimeout(() => skyReference(flown).then((ref) => {
+      if (ref == null) return;
+      screens.onSkyReference(flown.sky.date, ref);
+      if (state === 'landed' && mode === 'sky' && daily === flown) $('resToGo').textContent = skyLine(ref);
+    }), 60);
   }
   fillPostcard(isDaily, window.__airmail.lastLeg && isDaily ? window.__airmail.lastLeg : null, isDaily ? landStamp : skyRes ? skyRes.stamp : null);
   if (guide) guide.onLand({ km: d * kmScale, hasJourney: screens.hasJourney() });
@@ -376,6 +394,26 @@ function land(kind) {
   $('stall').hidden = true;
   $('liftTag').hidden = true;
   window.__airmail.lastFlight = { kind, fold: foldKey, dist: d, km: d * kmScale, time: flight.time, maxAgl: flight.maxAgl, climbTime: flight.climbTime, wind: { ...wind } };
+}
+
+// The Daily Sky's yardstick: the reference pilot (flight/pilot.js) flies the
+// same course straight ahead in a glider on the same wind. The course data is
+// swapped in for the moment it takes (no drawing in between) and put back.
+const scoreText = (km, ref) => `${(km / ref).toFixed(2)}× the reference pilot`;
+async function skyReference(d) {
+  if (d.sky && d.sky.date && screens.skyReferenceFor(d.sky.date) != null) return screens.skyReferenceFor(d.sky.date);
+  const scale = kmScale; // read before waiting: another flight may start meanwhile
+  let base = null;
+  if (courseKey !== 'valley') {
+    try {
+      base = await loadRealGround({ lat: d.pos.lat, lon: d.pos.lon, bearing: d.baseBearing, metresPerUnit: scale * 1000 });
+    } catch { return null; }
+  }
+  const cur = realGround(), curSkies = skiesInfo();
+  if (base) setGround(base, null);
+  const r = flyReference({ wind: relWind(d.realWind, d.baseBearing) });
+  if (base) setGround(cur, curSkies);
+  return r.dist * scale;
 }
 
 // The landing card is a postcard: stamp of the fold, a dated postmark, the address.
@@ -963,6 +1001,7 @@ window.__airmail = {
   lastLeg: null,
   lastSky: null,
   profileBars,
+  skyReference: () => (daily ? skyReference(daily) : null),
   resetSkyToday,
   sky,
   scene,

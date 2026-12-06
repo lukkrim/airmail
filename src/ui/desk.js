@@ -42,7 +42,8 @@ export function initDesk({ getJourney, openJourney, write, practice, openSky, ge
     $('deskSky').classList.toggle('done', !!result);
     let status, cta;
     if (result) {
-      status = [distFine(result.km), days, `next in ${untilTomorrow()}`].filter(Boolean).join(' · ');
+      const vs = result.ref ? `${(result.km / result.ref).toFixed(2)}× the reference` : '';
+      status = [distFine(result.km), vs, days, `next in ${untilTomorrow()}`].filter(Boolean).join(' · ');
       cta = 'Share your flight';
     } else {
       status = ['One throw, the same wind for everyone', days].filter(Boolean).join(' · ');

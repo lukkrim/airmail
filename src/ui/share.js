@@ -133,6 +133,7 @@ export function skyShareText(r, streak, bars, link) {
     `✉️ Airmail · Daily Sky #${r.n}`,
     `${r.name}, ${r.country}`,
     `🛩️ ${distFine(r.km)} · ${aloft(r.time)} aloft`,
+    r.ref ? `📏 ${(r.km / r.ref).toFixed(2)}× the reference pilot` : '',
     bars,
     streak > 1 ? `🔥 ${streak} days in a row` : ''
   ].filter(Boolean);
@@ -194,7 +195,7 @@ export function makeSkyCanvas(r, streak, stampImg = null) {
   const stats = [
     [aloft(r.time), 'ALOFT'],
     [`${Math.round(r.maxAgl)} m`, 'HIGHEST'],
-    [CONFIG.folds[r.fold] ? CONFIG.folds[r.fold].name : '—', 'FOLD'],
+    r.ref ? [`${(r.km / r.ref).toFixed(2)}×`, 'VS REFERENCE'] : [CONFIG.folds[r.fold] ? CONFIG.folds[r.fold].name : '—', 'FOLD'],
     [`${streak} ${streak === 1 ? 'day' : 'days'}`, 'STREAK']
   ];
   const sy = 1062, gap = 20, sw = (W - 168 - 3 * gap) / 4, sh = 142;
