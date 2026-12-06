@@ -22,7 +22,7 @@ import { makePost } from './environment/postfx.js';
 import { applyAtmosphere, AIR } from './environment/atmosphere.js';
 import { WaterReflection } from './environment/waterReflect.js';
 import { Quality } from './core/quality.js';
-import { STYLE, STYLIZED, PIXEL_HEIGHT } from './environment/style.js';
+import { STYLE, STYLIZED, PIXEL_HEIGHTS } from './environment/style.js';
 import { initAudio, sfx, flightAudio, audioInfo } from './audio/sound.js';
 import { buzz } from './core/haptics.js';
 import { settings, onSettings, reducedMotion } from './core/settings.js';
@@ -47,9 +47,11 @@ const camera = new THREE.PerspectiveCamera(CONFIG.camera.fov, 1, 1, 30000);
 const world = buildWorld(scene);
 const sky = new Sky(scene);
 const post = makePost(renderer, scene, camera);
-sky.useWindowsFor(() => false); // the real houses (houses.js) light their own windows
+// the detailed houses light their own windows; the simple ones get lit squares
+const windowsFor = (b) => STYLIZED && b.kind !== 'city';
+sky.useWindowsFor(windowsFor);
 // the water's mirror (desktop: the post effects are on there)
-const mirror = post.enabled ? new WaterReflection(renderer, 0.4) : null;
+const mirror = post.enabled && !STYLIZED ? new WaterReflection(renderer, 0.4) : null;
 // the sun's shadow map is redrawn every other frame (the plane's own shadow
 // is a separate mesh, so nothing that moves fast relies on it)
 renderer.shadowMap.autoUpdate = false;
@@ -84,7 +86,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 let envTarget = null;
 // the detailed Blender models (the shop-house beside the throw spot)
 let modelKit = null;
-loadModelKit().then((kit) => {
+(STYLIZED ? Promise.resolve(null) : loadModelKit()).then((kit) => { // the detailed shop-house: realistic look only
   if (!kit) return;
   modelKit = kit;
   kit.place(scene);
@@ -489,7 +491,7 @@ function setCourseBusy(on, text = 'Unfolding the map of the land below…') {
 function applyCourse(ground, skies, key) {
   setGround(ground, skies);
   world.rebuild();
-  sky.useWindowsFor(() => false); // the real houses light their own windows
+  sky.useWindowsFor(windowsFor);
   minimap.refresh();
   launchPos.set(LAUNCH.x, groundHeight(LAUNCH.x, LAUNCH.z) + CONFIG.launch.heightAboveGround, LAUNCH.z);
   plane.reset(foldKey, launchPos);
@@ -714,7 +716,9 @@ function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   resizeReady = true;
   // pixel-3D draws a small picture and lets the browser scale it up with hard pixels
-  renderer.setPixelRatio(STYLE === 'pixel' && post.enabled ? Math.max(0.2, PIXEL_HEIGHT / h) : quality.pixelRatio(w, h));
+  // (sized by the screen's shorter side, a little finer in portrait so a phone isn't too blocky)
+  const short = Math.min(w, h), pixels = PIXEL_HEIGHTS[quality.i] * (h > w ? 0.8 : 1);
+  renderer.setPixelRatio(STYLE === 'pixel' && post.enabled ? Math.max(0.15, pixels / short) : quality.pixelRatio(w, h));
   renderer.setSize(w, h, false);
   post.setSize(w, h);
   if (mirror) mirror.setSize(w, h);

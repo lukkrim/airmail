@@ -120,6 +120,14 @@ const LAYERS = ['grass', 'forest', 'rock', 'snow', 'sand', 'macro'];
 let groundPhotos = null;
 function loadGroundPhotos() {
   if (groundPhotos) return groundPhotos;
+  if (STYLIZED) {
+    // the stylized looks never sample the photos: a 1-pixel stand-in, nothing downloaded
+    const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+    t.needsUpdate = true;
+    groundPhotos = { all: [t] };
+    for (const k of LAYERS) { groundPhotos[k] = t; groundPhotos[k + 'N'] = t; groundPhotos[k + 'Avg'] = new THREE.Vector3(0.5, 0.5, 0.5); }
+    return groundPhotos;
+  }
   const loader = new THREE.TextureLoader();
   const load = (name, srgb) => {
     const t = loader.load(GROUND_DIR + name + '.jpg');
@@ -423,7 +431,7 @@ export function buildWorld(scene) {
   const waves2 = waves.clone();
   waves2.repeat.set(40, 40);
   const furrows = [makeFurrowTexture('#c9a85a', '#b39149'), makeFurrowTexture('#bf9a52', '#a88443')];
-  const imp = impostorTextures();
+  const imp = STYLIZED ? {} : impostorTextures(); // photo tree atlases: realistic look only
   // realistic trees are photo impostors; the stylized looks use simple faceted trees
   const trees = STYLIZED ? styleTreeKinds() : [['fir_a', true], ['fir_b', true], ['broad_a', false], ['broad_b', false]].map(([name, cone]) => ({
     name, cone, height: imp[name].meta.height, material: impostorMaterial(imp[name]), depth: impostorDepthMaterial(imp[name])
@@ -438,7 +446,7 @@ export function buildWorld(scene) {
 
   // the realistic house set (scripts/blender/build_houses.py)
   let houseKit = null;
-  loadHouses().then((kit) => {
+  (STYLIZED ? Promise.resolve(null) : loadHouses()).then((kit) => { // stylized: simple flat-coloured houses
     if (!kit) return;
     houseKit = kit;
     for (const k of Object.values(kit)) {
@@ -461,7 +469,7 @@ export function buildWorld(scene) {
 
   // Poly Haven rocks and ferns for the close-up ground (scripts/blender/prepare_props.py)
   let props = null;
-  new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/props.glb`).then((gltf) => {
+  if (!STYLIZED) new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/props.glb`).then((gltf) => {
     const rocks = [], ferns = [];
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;

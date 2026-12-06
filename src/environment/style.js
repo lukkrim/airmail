@@ -1,21 +1,21 @@
-// Which look the world is drawn in, for comparing art directions:
-//   (none)        the realistic look
-//   ?style=pixel  pixel-3D: the 3D world drawn at a low resolution with chunky
-//                 pixels, a limited warm palette with dithering, and outlines
-//   ?style=paper  papercraft: folded, faceted land, paper trees, ink edges and
-//                 paper grain
+// Which look the world is drawn in. The game's art direction is pixel-3D
+// (chosen 2026-12-05): the 3D world drawn at a low resolution with chunky
+// pixels, a limited warm palette with dithering, outlines and faceted shapes.
+// The other looks stay available for comparison:
+//   ?style=paper  papercraft: folded land, paper trees, ink edges, paper grain
+//   ?style=real   the earlier realistic look (photo ground, impostor trees…)
 // Gameplay, land and weather are the same in every look.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const STYLE = (() => {
   const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('style') : null;
-  return v === 'pixel' || v === 'paper' ? v : 'real';
+  return v === 'paper' || v === 'real' ? v : 'pixel';
 })();
 export const STYLIZED = STYLE !== 'real';
 
-/** Pixel-3D: how many pixels tall the picture is drawn before it's scaled up. */
-export const PIXEL_HEIGHT = 270;
+/** Pixel-3D: how many pixels tall the picture is drawn, by quality level (quality.js). */
+export const PIXEL_HEIGHTS = [324, 300, 270, 240, 216, 200];
 
 // ---------- simple faceted trees (unit height, base at 0) ----------
 function paint(geo, color) {

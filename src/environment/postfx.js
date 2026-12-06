@@ -144,7 +144,7 @@ const GradeShader = {
 export function makePost(renderer, scene, camera) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
-  if (SMALL) {
+  if (SMALL && STYLE !== 'pixel') { // phones: no effect chain, except pixel-3D's (it draws very few pixels)
     return { render: () => renderer.render(scene, camera), setSize() {}, setSun() {}, enabled: false, target: null };
   }
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
