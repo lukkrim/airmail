@@ -234,11 +234,13 @@ You throw from a hilltop toward the far end of a valley. The sea runs along the
 right side, mountains run along the left, and the coast curves across the far end.
 
 - **Wheat fields** make thermals. Circle in them to climb, as a real glider does.
-  Paper scraps spiral up each one, and a white cloud marks its top. Thermal
-  columns lean downwind.
+  Paper scraps spiral up each one, dark birds circle up inside it, and a white
+  cloud marks its top. Thermal columns lean downwind.
 - **Windward hillsides and the mountain wall** give ridge lift when the wind
-  blows into them. Behind a hill (the lee side) the air sinks.
-- **Two rain clouds** push you down. Fly around them.
+  blows into them; small flat cap clouds sit over the strongest ridges for the
+  current wind. Behind a hill (the lee side) the air sinks.
+- **Two rain clouds** push you down. They're dark, with a shaft of rain under
+  them. Fly around them.
 - **The town** makes a weaker thermal. Its rooftops count as a landing.
 - **Wind streaks** show the air: white for wind, orange where it rises, blue
   where it sinks. The tag at the top of the screen names the lift or sink
@@ -358,6 +360,7 @@ The plan for the next stage is in [`plan.md`](plan.md).
 | | `postfx.js` | Contact shading, sun rays, glow, filmic tone curve and colour grade (desktop) |
 | | `terrainShadow.js` | Shadows of hills and towers over the whole course, updated as the sun moves |
 | | `birds.js` | Flocks of birds circling near the camera, gulls over the sea (looks only) |
+| | `airMarks.js` | Where the air rises and sinks, seen from afar: rain shafts, birds circling in thermals, cap clouds over ridges giving lift (looks only) |
 | | `waterReflect.js` | The water's mirror: a mirrored render the sea and lakes blend in (desktop) |
 | | `groundSet.json`, `impostorSet.json` | Written by the asset scripts: photo average colours, tree sizes and view layout |
 | | `clouds.js` | Soft cumulus over thermals, rain clouds, background clouds as thick as the real cloud cover, high cirrus, and low cloud on hillsides |

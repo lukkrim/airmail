@@ -9,7 +9,7 @@ import { AIR } from './atmosphere.js';
 const SMALL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 /** A simple bird: body and two swept wings; 'tip' is 1 at the wingtips (for flapping). */
-function birdGeometry() {
+export function birdGeometry() {
   const P = [
     // left wing
     0, 0, 0.25, -0.65, 0.02, -0.15, 0, 0, -0.2,
@@ -29,7 +29,7 @@ function birdGeometry() {
   return g;
 }
 
-function birdMaterial() {
+export function birdMaterial() {
   const m = new THREE.MeshLambertMaterial({ color: '#ffffff', side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.airTime = AIR.airTime;

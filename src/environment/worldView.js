@@ -14,6 +14,7 @@ import {
 } from './world.js';
 import { buildCity } from './city.js';
 import { Birds } from './birds.js';
+import { RainShafts, ThermalBirds, RidgeCaps } from './airMarks.js';
 import { STYLE, STYLIZED, styleTreeKinds, usePixelWater } from './style.js';
 import { TerrainShadow } from './terrainShadow.js';
 import { useReflection } from './waterReflect.js';
@@ -810,6 +811,11 @@ export function buildWorld(scene) {
       return { rc, drops, pos: posArr, geo: rg };
     });
 
+    // where the air rises and sinks, readable from a distance (airMarks.js)
+    const rainShafts = new RainShafts(root);
+    const hawks = new ThermalBirds(root);
+    const ridgeCaps = new RidgeCaps(root, clouds);
+
     // paper scraps spiralling up each thermal (the letter's own paper)
     const SCRAPS = 30;
     const scrapGeo = new THREE.BufferGeometry();
@@ -839,7 +845,7 @@ export function buildWorld(scene) {
     root.traverse((o) => { if (o.name === 'lakes' || o.name === 'sea') waterMeshes.push(o); });
     const birds = new Birds(root, { heightAt: groundHeight });
     const result = { townHouses: () => townHouses(), isWater, waterMeshes, birds };
-    return Object.assign(result, { scatter, meadow, clouds, cumulus, rains, scraps, scrapMesh });
+    return Object.assign(result, { scatter, meadow, clouds, cumulus, rains, scraps, scrapMesh, rainShafts, hawks, ridgeCaps });
   }
 
   function addColor(geo, color) {
@@ -854,7 +860,9 @@ export function buildWorld(scene) {
   if (houseKit) useHouses(live);
 
   const tmp = { x: 0, z: 0 };
-  const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), v4 = new THREE.Vector3(), s4 = new THREE.Vector3(2.4, 2.4, 2.4);
+  // paper scraps are drawn bigger in pixel-3D, or they vanish into single pixels
+  const SCRAP = STYLE === 'pixel' ? 4.2 : 2.4;
+  const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), v4 = new THREE.Vector3(), s4 = new THREE.Vector3(SCRAP, SCRAP, SCRAP);
 
   function update(dt, t, wind, camPos) {
     const L = CONFIG.lift;
@@ -864,6 +872,9 @@ export function buildWorld(scene) {
       live.cumulus[i].position.set(tmp.x, y, tmp.z);
     });
     live.clouds.update(dt, wind, camPos);
+    live.rainShafts.update(dt, wind);
+    live.hawks.update(dt, wind);
+    live.ridgeCaps.update(wind);
     landShadow.update(AIR.fogSun.value);
     AIR.airTime.value = t;
     AIR.airWind.value.set(wind.x, wind.z);

@@ -31,8 +31,8 @@ so the next steps test that before building more.
    Everything after this may move depending on what it shows.
 2. ~~**Check every Daily Sky spot flies well** and give the Daily Sky a
    reference-pilot score (G3).~~ Done 2026-12-06.
-3. **Show where the air rises and sinks** (C3 and G2): rain shafts, thermal
-   markers, ridge lift hints, so the lift rules can be seen.
+3. ~~**Show where the air rises and sinks** (C3 and G2): rain shafts, thermal
+   markers, ridge lift hints.~~ Done 2026-12-06 (`airMarks.js`).
 4. **Real phones and an installable app** (Phase E): iOS Safari and Android
    Chrome, the frame rate (C4), offline practice.
 5. **Load faster** (G6): the main script is 1.6 MB; split off what pixel-3D
@@ -375,9 +375,10 @@ side-by-side choice, behind `?style=pixel` and `?style=paper`.
       plane only.
 
 ### C3. Weather and time of day
-- [ ] Visible rain from the real weather: pixel rain shafts under rain
-      clouds, so rain sink can be seen and avoided (thermal cumulus and cloud
-      cover are already drawn).
+- [x] Visible rain (2026-12-06): rain clouds are dark slate instead of the
+      fair-weather cream, with a shaft of falling streaks under each one that
+      leans downwind. Rain clouds sit where it's really raining on letter
+      flights; the Daily Sky and practice keep the fixed ones.
 - [x] Night flights with lit-up towns (Phase A day and night; windows light up
       in towns and city centres).
 
@@ -505,11 +506,17 @@ playtest; strike what the playtest shows doesn't matter.
       first. If they don't find lift, G2 comes before everything else.
 
 ### G2. Reading the air, and feel
-- [ ] Thermal markers that suit pixel-3D: birds or a hawk circling in strong
-      thermals, dust or leaves spiralling up over fields.
-- [ ] Ridge lift hint: wind streaks that curl up the windward slope and drop
-      behind the ridge.
-- [ ] Rain shafts under rain clouds (C3).
+- [x] Thermal markers (2026-12-06): two or three dark birds circle up
+      inside each land thermal (they climb with it), and the rising paper
+      scraps are drawn bigger in pixel-3D so they read as a column.
+- [x] Ridge lift hint (2026-12-06): small flat cap clouds sit over the
+      ridges giving the most lift in the current wind (up to 8, at least 320
+      units apart, not at the throw spot). They move when the wind or the aim
+      changes (about 6 ms each time). Chosen over curling wind streaks, which
+      only show near the plane.
+- [x] Rain shafts under rain clouds (C3).
+- [ ] Playtest check: do new players use the markers? If not, a line in the
+      flying lesson ("birds circling = rising air").
 - [ ] Entering lift: a soft paper flutter sound and a slight camera lift as
       well as the beep and tag, so it's felt without reading the HUD.
 - [ ] Stall: a short wobble of the wings and a camera nudge before the drop,
