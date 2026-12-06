@@ -4,19 +4,52 @@ Stage one built the flight, real wind, the saved journey, the route map and the
 friend links. The game is live at https://lukkrim.github.io/airmail/.
 
 Stage two is about polish: a real theme and better UI/UX, a flight course built
-from the real land under each day's route, a papercraft look made with Blender,
-and a better route map. The friend playtest is skipped for now.
+from the real land under each day's route, a coherent look (now pixel-3D), a
+shared daily challenge, and a better route map. The friend playtest is skipped
+for now.
 
-## Decisions (agreed 2026-11-19)
+## Where it stands (2026-12-06)
+
+| Phase | State |
+|---|---|
+| A. Theme, UI and UX | Built. Not yet checked by a person on a real phone. |
+| B. Real-world course | Built and live. |
+| C. Look and performance | Pixel-3D chosen and live; the realistic work is kept behind `?style=real` and the `realistic-3d` tag. Phone frame rate not measured. |
+| F1. Daily Sky | Live without a server (results on the device). |
+| D, E, F2, F3 | Not started. |
+
+Checklists: `[x]` done, `[ ]` to do, `[~]` dropped.
+
+The game now looks finished enough. What we don't know yet is whether the
+flight is fun to a new player and whether the Daily Sky brings people back,
+so the next steps test that before building more.
+
+## Next up (in order)
+
+1. **Playtest with 2–3 people who haven't seen the game** (half an hour, see
+   G1). Give them the live link, explain nothing, watch the first flight.
+   Everything after this may move depending on what it shows.
+2. **Check every Daily Sky spot flies well** and give the Daily Sky a
+   reference-pilot score (G3). Cheap, and it's the first half of par (F2).
+3. **Show where the air rises and sinks** (C3 and G2): rain shafts, thermal
+   markers, ridge lift hints, so the lift rules can be seen.
+4. **Real phones and an installable app** (Phase E): iOS Safari and Android
+   Chrome, the frame rate (C4), offline practice.
+5. **Load faster** (G6): the main script is 1.6 MB; split off what pixel-3D
+   never uses.
+6. **Server and rankings** (F3), only if the playtest and the share links show
+   people coming back for the Daily Sky.
+
+## Decisions (agreed 2026-11-19, updated 2026-12-06)
 
 | Question | Decision |
 |---|---|
-| Art direction | **Realistic world, paper interface** (changed 2026-11-19 after the realistic test house). Terrain, trees, buildings and sky look real; desk, postcards, stamps and menus stay paper. Was: realistic papercraft. |
+| Art direction | **Pixel-3D world, paper interface** (2026-12-05, after a side-by-side test). The world is drawn at low resolution with a limited palette, dithering, soft outlines and faceted shapes; desk, postcards, stamps and menus stay paper. Was: realistic world (2026-11-19, tagged `realistic-3d`), before that realistic papercraft. |
 | Engine | **three.js in the browser** (2026-11-20). Unreal was considered for the landscape and set aside: it can't export to the web, a hand-sculpted map doesn't fit routes that go anywhere on Earth, and it isn't scriptable from here. |
-| 3D models | **Blender**, driven by Python (`bpy`) scripts that generate each model, so models are repeatable and easy to tweak. Exported as compressed glTF. |
+| 3D models | **Made in code** for pixel-3D (faceted trees, flat-coloured houses, the paper plane). The Blender scripts stay for the realistic look only. |
 | Landscape | Generated in code from real map data, never modelled by hand. |
 | Long routes | A day's course is a **squeezed summary** of the real land along the route. True scale is impossible on long routes. |
-| Order | **A → B → C → D → E**, starting with Phase A. Phase F (competition) was added 2026-11-20 and only needs Phase B, so it can come before C and D. |
+| Order | Was **A → B → C → D → E**. Now (2026-12-06): see "Next up" above. The Daily Sky (F1) shipped before D and E. |
 | Competition | **Daily Sky + par** (2026-11-20): one shared daily throw with a leaderboard, and letter flights scored against par. |
 
 ## Folder layout
@@ -25,15 +58,15 @@ The code is grouped by what it's about. New work goes in the matching folder.
 
 | Folder | Holds | Future additions |
 |---|---|---|
-| `src/core/` | Tuning knobs, noise and math helpers | Settings store (Phase A) |
-| `src/environment/` | Practice valley, coastlines and countries, weather, Earth math | Real-terrain course builder, map-tile loaders, sun position (Phase B) |
-| `src/flight/` | Plane physics and meshes, wind streaks, trail, minimap | Themed instruments (Phase A), model loading (Phase C) |
-| `src/journey/` | Saved journey, daily rule, real-map legs, share links | Stamp collection (Phase A) |
-| `src/ui/` | Screens, route map, share card, styles | Theme, new screens (Phase A), 3D globe (Phase D) |
-| `src/audio/` | New in Phase A | Sound effects and the mixer |
-| `scripts/sim/` | Headless flight and pacing checks | — |
-| `scripts/blender/` | New in Phase C | `bpy` scripts that generate the models |
-| `public/` | New when needed | Fonts, sounds, models (`public/models/`), textures |
+| `src/core/` | Tuning knobs, settings, picture quality, units, noise and math helpers | — |
+| `src/environment/` | The course (practice valley and real land), drawing, weather, sky, the pixel-3D style and effects | Lift markers (C3), finer coasts |
+| `src/flight/` | Plane physics and meshes, wind streaks, trail, minimap | Feel effects (G2) |
+| `src/journey/` | Saved journey, daily rule, real-map legs, share links, stamps, Daily Sky | Par (F2), the server client (F3) |
+| `src/ui/` | Desk, screens, route map, share cards, album, lesson, styles | 3D globe (Phase D), Daily Sky history |
+| `src/audio/` | Synthesised sound | — |
+| `scripts/sim/` | Headless flight and pacing checks | Daily Sky spot check (G3) |
+| `scripts/blender/`, `scripts/assets/` | The realistic look's models and photo assets | — (not used by pixel-3D) |
+| `public/` | Fonts, models, textures | — |
 
 ---
 
@@ -203,16 +236,16 @@ works offline.
 
 ---
 
-## Phase C: Realistic models and rendering (about 2–3 weeks)
+## Phase C: Look and performance (about 2–3 weeks)
 
-Goal: the realistic look (changed from papercraft on 2026-11-19). Phase B
-already draws realistic ground, water, forests, houses and clouds in code;
-Phase C replaces the simple code-made trees and houses with detailed Blender
-models (baked like the test shop-house), adds regional building styles, and
-tunes performance for phones. The papercraft pilot kit below is no longer
-placed in the world.
+Goal: one coherent look that runs smoothly on phones. This phase went
+papercraft → realistic (C1, C2) → pixel-3D (C2b, the current look). C1 and C2
+are kept as a record; their output is used only by `?style=real`.
 
-### C1. Blender model kit (`scripts/blender/`)
+### C1. Blender model kit (`scripts/blender/`), dropped 2026-12-06
+
+Dropped: pixel-3D draws its trees, houses and plane in code, so the open items
+below aren't needed. The scripts stay for the realistic look.
 
 Pilot done (2026-11-19): a conifer, a broadleaf tree and a cottage, built by
 `scripts/blender/build_kit.py` through the Blender MCP connection, exported to
@@ -222,15 +255,14 @@ cottage windows that light up at night. Paper look: flat creased facets, a
 slightly different shade per facet, pale cut edges on the roof card, the
 game's paper grain.
 
-- [ ] Install Blender (free) on the build machine.
-- [ ] `bpy` scripts that generate each model:
+- [x] Install Blender (free) on the build machine.
+- [~] `bpy` scripts that generate each model (dropped):
   - the three paper planes (Dart, Glider, Stunt);
-  - buildings in a few regional styles;
+  - buildings in a few regional styles (done for the realistic look);
   - trees, boats, windmills, lighthouses;
   - clouds, gulls, sheep.
-- [ ] Export as compressed glTF (Draco or meshopt) into `public/models/`;
-      about 2–5 MB in total, shared by every course.
-- [ ] One command regenerates the whole kit.
+- [~] Export as compressed glTF into `public/models/` (dropped).
+- [~] One command regenerates the whole kit (dropped).
 
 Realistic test (2026-11-19): `scripts/blender/build_shophouse.py` builds a
 detailed shop-house (about 20,000 triangles: ~800 clay tiles, lattice
@@ -239,9 +271,9 @@ procedural realistic materials, renders it with Cycles, bakes colour,
 weathering and occlusion into one 2048 px texture and exports
 `public/models/house_shop.glb` (2.3 MB). It runs in a headless Blender so long
 renders can't disturb the open one. The game shows it beside the throw spot.
-Decision pending: realistic world vs papercraft.
+Decided 2026-11-19: realistic world; replaced by pixel-3D on 2026-12-05.
 
-### C2. Lighting and look
+### C2. Lighting and look (the realistic look, now `?style=real`)
 
 Realism pass done (2026-11-20), all in the browser (the user chose this over
 switching to an app). Aim: get as close as a browser can to the reference
@@ -295,7 +327,7 @@ render the user shared (forest, river, misty mountains).
       scratching the whole sky.
 - [x] Life (2026-11-21): trees sway in the wind (shadows too), surf foam
       rolls up beaches, flocks of birds wheel overhead (gulls over the sea).
-- [ ] Sharper trees up close (needs about 3× the tree texture memory).
+- [~] Sharper trees up close (realistic look only; dropped).
 - [x] Detailed houses in regional styles (2026-11-21): `scripts/blender/build_houses.py`
       builds cottage, plastered, brick, Nordic red wooden, Mediterranean
       villa, American clapboard with porch, barn and apartment block, plus a
@@ -331,15 +363,29 @@ side-by-side choice, behind `?style=pixel` and `?style=paper`.
       out between 220 and 1,100 units away, and it needs a bigger depth jump
       to start. Tuning: `outline*` in `postfx.js`.
 - [ ] Shores still zigzag a little up close (the ground's 12 m triangles).
+      Fix: a finer ground mesh in a band along the coast, or cut the water's
+      edge in the ground shader from the map's coastline.
+- [ ] Pixel shimmer: when the camera moves, edges crawl a pixel back and forth
+      because the low-resolution picture isn't anchored to the world. Snap
+      the camera to whole pixels (in view space) and shift the final image by
+      the remainder, the usual pixel-3D fix.
+- [ ] Palettes for the time of day: a warmer palette at dusk and a blue one at
+      night instead of the same 32 colours darkened.
+- [ ] Keep the plane readable over dark forest: a one-pixel light rim on the
+      plane only.
 
 ### C3. Weather and time of day
-- [ ] Visible cloud cover, rain and haze from the real weather.
-- [ ] Night flights with lit-up towns.
+- [ ] Visible rain from the real weather: pixel rain shafts under rain
+      clouds, so rain sink can be seen and avoided (thermal cumulus and cloud
+      cover are already drawn).
+- [x] Night flights with lit-up towns (Phase A day and night; windows light up
+      in towns and city centres).
 
 ### C4. Performance
-- [ ] 60 frames per second on a mid-range phone. Not measured yet: the
-      realism pass draws about 1.8M triangles a frame on desktop (grass is
-      the biggest part); phones get a smaller budget.
+- [ ] 60 frames per second on a mid-range phone. Not measured yet. Pixel-3D
+      draws very few pixels (about 200–320 rows), so the GPU should be fine;
+      the risk is the CPU (chunked trees and houses, the course worker) and
+      memory on older phones. Measure with `?perf` on a real phone.
 - [x] Quality levels chosen automatically (2026-11-22, `quality.js`): the
       user saw 10 fps in flight. Measured with GPU timers: a full-screen
       laptop window took ~120 ms a frame (2× resolution, 4× multisampling,
@@ -357,8 +403,9 @@ side-by-side choice, behind `?style=pixel` and `?style=paper`.
 - [x] Setting to override (2026-11-22): Settings → Picture quality: Auto,
       High (level 0), Medium (level 2), Low (level 4), saved on the device.
 
-**Done when:** courses use the model kit, the look matches the papercraft
-direction, and performance targets hold on a real phone.
+**Done when:** the pixel-3D look holds together on every kind of course
+(coast, mountains, plains, city, night), lift can be seen, and the frame rate
+holds on a real phone.
 
 ---
 
@@ -442,6 +489,86 @@ scores reject tampered results.
 
 ---
 
+## G. Improvements, fixes and ideas (added 2026-12-06)
+
+A backlog, roughly best value first within each group. Pick from it after the
+playtest; strike what the playtest shows doesn't matter.
+
+### G1. Playtest (do first)
+- [ ] Two or three people who haven't seen the game, the live link, no
+      explanation. Watch, don't help. Note:
+  - Do they find lift (a thermal or a ridge) within about 30 seconds?
+  - Do they understand why the plane sinks when it does?
+  - Do they throw again without being asked? Do they open the Daily Sky?
+  - Where do they hesitate on the desk and in setup?
+- [ ] Write down what they did in a short note here, and decide what to fix
+      first. If they don't find lift, G2 comes before everything else.
+
+### G2. Reading the air, and feel
+- [ ] Thermal markers that suit pixel-3D: birds or a hawk circling in strong
+      thermals, dust or leaves spiralling up over fields.
+- [ ] Ridge lift hint: wind streaks that curl up the windward slope and drop
+      behind the ridge.
+- [ ] Rain shafts under rain clouds (C3).
+- [ ] Entering lift: a soft paper flutter sound and a slight camera lift as
+      well as the beep and tag, so it's felt without reading the HUD.
+- [ ] Stall: a short wobble of the wings and a camera nudge before the drop,
+      to warn earlier.
+- [ ] Landing: the plane skids and tips over on grass, and bobs on water,
+      instead of stopping dead.
+- [ ] A slight widening of the view at high speed (respecting reduced
+      motion).
+
+### G3. Daily Sky follow-ups
+- [ ] Spot check (`scripts/sim/`): build every spot's course in Node, fly the
+      reference pilot on a few winds, and flag spots that are dull (no lift),
+      impossible (cliff ahead, all sea) or broken (map didn't load). Fix the
+      bearing or swap the spot.
+- [ ] Reference-pilot score: the simulator flies today's Daily Sky with the
+      same wind; the card says "1.3× the reference pilot". It gives the
+      number meaning without a server, and it's the core of par (F2).
+- [ ] After landing, show the reference pilot's path on the minimap as a
+      dotted line, so the player sees the lift they missed.
+- [ ] Practise yesterday's sky: fly any past Daily Sky without it counting.
+- [ ] A small history page: past Daily Skies with place, distance and streak.
+- [ ] Note for later: Daily Sky numbers follow the player's own date, so
+      friends in far-apart time zones play different skies for part of the
+      day. Fine for now; F3 may switch to one world date.
+
+### G4. The letter journey
+- [ ] When today's flight is used, the desk could show tomorrow's land ("your
+      plane is resting near Salinas; tomorrow it crosses the Gabilan Range").
+- [ ] A reminder that the plane is ready (needs the installable app, Phase E;
+      push notifications would need F3's server).
+- [ ] A finished journey becomes a page in a "postcard book" on the desk, with
+      the route, the days and the letter, so finished letters aren't lost
+      when a new one starts.
+- [ ] Landing in a lake still counts as ground (Phase B gap): treat it as a
+      splash with drift to the nearest shore.
+
+### G5. Accessibility and comfort
+- [ ] Check the lift tag and climb meter (warm/cool colours) for colour
+      blindness; add an arrow or sign as well as colour.
+- [ ] One-hand phone mode: hold to climb anywhere, tilt or swipe to steer.
+- [ ] Text size setting for the paper UI.
+
+### G6. Speed, reliability and code health
+- [ ] Split the main script (1.6 MB minified): load the realistic-only parts
+      (impostor trees, detailed houses, the water mirror, the model kit) only
+      for `?style=real`, and load the country outlines when the route map or
+      album first needs them.
+- [ ] Small automated checks that run in Node before each deploy: Daily Sky
+      spot order and numbers, the journey leg maths (delivery, drift), the
+      units, and a short headless pacing run.
+- [ ] Audit the course build for anything that varies by device (needed for
+      F3's replays): no `Math.random` or clock in course code (today only
+      sound and wind streaks use `Math.random`, which is fine), and the same
+      tiles on every device.
+- [ ] Error states: one clear message on the desk when the map or weather
+      services are down, instead of per-screen notes.
+
+---
+
 ## Phase E: Wrap-up pass (about 1 week)
 
 - [ ] Loading screen.
@@ -449,6 +576,11 @@ scores reject tampered results.
 - [ ] Installable web app with offline caching.
 - [ ] Automatic visual check of key screens before each deploy.
 - [ ] Turn off the `?dev` testing button on the live site.
+- [ ] A link preview: page title, description and a still image (Open Graph
+      tags), so a shared `#sky` or letter link shows a card in chat apps.
+- [ ] A short "how it works" page or credits (map data from OpenStreetMap,
+      elevation from AWS Terrain Tiles, weather from Open-Meteo and MET
+      Norway, Natural Earth), which the data licences ask for anyway.
 
 **Done when:** the game installs to a phone home screen, plays offline in
 practice mode, and every deploy passes the visual checks.
