@@ -34,10 +34,16 @@ const DepthFXShader = {
     radius: { value: 2.2 },
     aoStrength: { value: 0.75 },
     aoOn: { value: 1 },
-    // outlines where depth jumps (the stylized looks): colour, strength, sensitivity
+    // outlines where depth jumps (the stylized looks). The line is a darker,
+    // slightly cooler shade of the surface itself (pixel artists' "selout"),
+    // with only a little of the ink colour, and it fades out with distance so
+    // far ridges read through haze instead of being inked.
     outlineCol: { value: new THREE.Color(STYLE === 'paper' ? '#3b2f28' : '#1b1b22') },
-    outline: { value: STYLE === 'pixel' ? 0.9 : STYLE === 'paper' ? 0.8 : 0 },
-    outlineAt: { value: STYLE === 'pixel' ? 0.035 : 0.03 },
+    outline: { value: STYLE === 'pixel' ? 0.85 : STYLE === 'paper' ? 0.8 : 0 },
+    outlineAt: { value: STYLE === 'pixel' ? 0.06 : 0.045 },          // relative depth jump that starts a line
+    outlineShade: { value: new THREE.Color(0.52, 0.55, 0.66) },     // the surface colour × this
+    outlineInk: { value: STYLE === 'paper' ? 0.35 : 0.12 },         // then this much of outlineCol
+    outlineFade: { value: new THREE.Vector2(220, 1100) },           // full strength until, gone by (game units)
     sunPos: { value: new THREE.Vector2(0.5, 0.5) },
     sunCol: { value: new THREE.Color(1, 0.9, 0.75) },
     strength: { value: 0 },
@@ -56,6 +62,9 @@ const DepthFXShader = {
     uniform vec3 outlineCol;
     uniform float outline;
     uniform float outlineAt;
+    uniform vec3 outlineShade;
+    uniform float outlineInk;
+    uniform vec2 outlineFade;
     uniform vec2 sunPos;
     uniform vec3 sunCol;
     uniform float strength;
@@ -98,7 +107,9 @@ const DepthFXShader = {
         float zd = -viewPos(vUv - vec2(0.0, px.y)).z, zu = -viewPos(vUv + vec2(0.0, px.y)).z;
         float jump = max(max(zl, zr), max(zd, zu)) - z0;   // only the nearer side gets the line
         float edge = smoothstep(outlineAt, outlineAt * 2.0, jump / max(z0, 1.0)) * step(d0, 0.99999);
-        col = mix(col, outlineCol, edge * outline);
+        edge *= 1.0 - smoothstep(outlineFade.x, outlineFade.y, z0);
+        vec3 ink = mix(col * outlineShade, outlineCol, outlineInk);
+        col = mix(col, ink, edge * outline);
       }
       if (strength > 0.0) {
         const int S = 26;

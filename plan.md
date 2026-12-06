@@ -325,6 +325,11 @@ side-by-side choice, behind `?style=pixel` and `?style=paper`.
       twinkling glints, coastlines blended from the map's finer coastline
       (no more right-angle steps; pacing unchanged).
 - [x] The last realistic version is tagged `realistic-3d` on GitHub.
+- [x] Lighter outlines (2026-12-06): the edge lines were near-black at full
+      strength out to the horizon, so every far ridge was inked. Now a line is
+      a darker, cooler shade of the surface itself (with 12% ink), it fades
+      out between 220 and 1,100 units away, and it needs a bigger depth jump
+      to start. Tuning: `outline*` in `postfx.js`.
 - [ ] Shores still zigzag a little up close (the ground's 12 m triangles).
 
 ### C3. Weather and time of day
