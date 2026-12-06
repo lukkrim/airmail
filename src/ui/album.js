@@ -1,6 +1,7 @@
 // The stamp album: a page of every stamp collected, and the album on the desk.
 import { collected, stampCount } from '../journey/stamps.js';
-import { stampInfo, COUNTRY_COUNT, SKY_ID } from './stampArt.js';
+import { stampInfo, countryCount, SKY_ID } from './stampArt.js';
+import { loadLand } from '../environment/land.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -21,7 +22,7 @@ export function initAlbum({ onClose }) {
     const n = countries();
     $('albumTitle').textContent = n === 1 ? '1 country' : `${n} countries`;
     $('albumSub').textContent = list.length
-      ? `${n} of ${COUNTRY_COUNT} countries and territories. Every daily flight that comes down somewhere new adds a stamp.`
+      ? `${n} of ${countryCount()} countries and territories. Every daily flight that comes down somewhere new adds a stamp.`
       : 'Every daily flight that comes down in a new country adds its stamp here, and a night at sea earns one too.';
     const grid = $('albumGrid');
     grid.replaceChildren();
@@ -49,7 +50,12 @@ export function initAlbum({ onClose }) {
   }
 
   return {
-    show() { fill(); $('albumPanel').hidden = false; $('albumPanel').firstElementChild.scrollTop = 0; },
+    show() {
+      fill();
+      $('albumPanel').hidden = false;
+      $('albumPanel').firstElementChild.scrollTop = 0;
+      loadLand().then(() => { if (!$('albumPanel').hidden) fill(); }).catch(() => {}); // country outlines
+    },
     hide() { $('albumPanel').hidden = true; }
   };
 }

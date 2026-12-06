@@ -20,7 +20,8 @@ import { earnStamp } from '../journey/stamps.js';
 import { stampIdFor, SEA_ID, SKY_ID, STARTERS, stampInfo } from './stampArt.js';
 import { collected } from '../journey/stamps.js';
 import { initSettingsPanel } from './settingsPanel.js';
-import { initAlbum } from './album.js';
+import { initAlbum, fillDeskAlbum } from './album.js';
+import { loadLand } from '../environment/land.js';
 import { reducedMotion } from '../core/settings.js';
 import { sfx } from '../audio/sound.js';
 
@@ -43,6 +44,8 @@ export function initScreens(game) {
   let devAllow = false;
 
   let lastMenu = 'desk';  // where "Back" from a practice flight returns to
+  // runs fn once the country map (land.js) is loaded; at once if it already is
+  const withLand = (fn) => loadLand().then(fn, () => {});
 
   const desk = initDesk({
     getJourney: () => journey,
@@ -293,6 +296,7 @@ export function initScreens(game) {
     }
     $('setupPanel').hidden = false;
     (prefill ? $('letterInput') : $('fromInput')).focus({ preventScroll: true });
+    withLand(() => { if (!$('setupPanel').hidden) fillStampPick(); }); // collected stamps get their outlines
   }
 
   // ---------- journey ----------
@@ -314,6 +318,7 @@ export function initScreens(game) {
     fillJourney();
     requestAnimationFrame(drawMap);
     fontsReady().then(() => requestAnimationFrame(drawMap));
+    withLand(() => requestAnimationFrame(drawMap));
     loadWind();
   }
 
@@ -458,7 +463,8 @@ export function initScreens(game) {
   $('dailyBtn').addEventListener('click', () => {
     if (journey.delivered) { openShare(lastLeg); return; }
     if (!realWind || (flownToday(journey) && !devAllow)) return;
-    game.startFlight({
+    // the landing needs the country map (sea or land, which country): have it first
+    loadLand().catch(() => {}).then(() => game.startFlight({
       mode: 'daily',
       bearing: bearingDeg(journey.pos, journey.to),
       realWind,
@@ -467,7 +473,7 @@ export function initScreens(game) {
       scale: flightScale(journey),
       typicalKm: typicalKm(journey) * catchUpBoost(journey),
       boost: catchUpBoost(journey)
-    });
+    }));
   });
   $('practiceBtn').addEventListener('click', startPractice);
   $('jDeskBtn').addEventListener('click', showDesk);
@@ -551,6 +557,7 @@ export function initScreens(game) {
     shareBack = () => showJourney();
     const delivered = journey.delivered && leg.outcome === 'delivered';
     $('shareTitle').textContent = delivered ? 'Send your letter' : 'Share this flight';
+    await loadLand().catch(() => {});
     $('shareSub').textContent = delivered
       ? `It arrived! Send this link to ${friendName()}. They'll watch the whole journey, then open your letter.`
       : 'The link lets anyone follow the route so far. Your letter stays sealed until it arrives.';
@@ -632,6 +639,7 @@ export function initScreens(game) {
       return;
     }
     $('lvMap').parentElement.hidden = false;
+    await loadLand().catch(() => {});
     const v = viewed;
     $('lvStamp').innerHTML = stampInfo(v.stamp).svg();
     const days = v.legs.length;
@@ -765,6 +773,13 @@ export function initScreens(game) {
 
   return {
     start() {
+      // the country map: fetched once the desk is up, then the stamps and
+      // maps on screen are redrawn with it
+      const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+      idle(() => withLand(() => {
+        if (!$('deskPanel').hidden) fillDeskAlbum();
+        if (!$('journeyPanel').hidden) drawMap();
+      }));
       const code = letterCodeFromHash();
       if (code) { showLetter(code); return; }
       showDesk();

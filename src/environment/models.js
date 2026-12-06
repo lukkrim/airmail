@@ -4,17 +4,23 @@
 //
 // The earlier papercraft kit (tree_conifer, tree_broadleaf, house_cottage)
 // is no longer placed since the world went realistic (2026-11-20).
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LAUNCH, groundHeight } from './world.js';
 
 const BASE = `${import.meta.env.BASE_URL}models/`;
 
+// The glTF loader is only needed by the realistic look (?style=real), so it's
+// fetched the first time a model is loaded instead of with the game.
+let loaderJob = null;
+export function gltfLoader() {
+  loaderJob ||= import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader());
+  return loaderJob;
+}
+
 /** Loads the models once. Resolves to { place(root) }, called after each rebuild. */
 export async function loadModelKit() {
-  const loader = new GLTFLoader();
   let shop = null;
   try {
-    shop = (await loader.loadAsync(`${BASE}house_shop.glb`)).scene;
+    shop = (await (await gltfLoader()).loadAsync(`${BASE}house_shop.glb`)).scene;
   } catch (err) {
     console.warn('Shop-house not loaded.', err);
     return null;

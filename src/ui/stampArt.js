@@ -9,8 +9,11 @@ const INKS = ['#c4262e', '#1f4f9c', '#2f7a5b', '#8a4fa3', '#b8741f', '#2b7f8f', 
 
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
-const byName = new Map(COUNTRIES.features.map((f) => [f.properties.name, f]));
-export const COUNTRY_COUNT = byName.size;
+// countries by name, once the country map is loaded (land.js loadLand)
+let names = null;
+const byName = () => (names ||= COUNTRIES ? new Map(COUNTRIES.features.map((f) => [f.properties.name, f])) : null);
+/** How many countries and territories there are stamps for (after loadLand). */
+export const countryCount = () => (byName() ? byName().size : 0);
 
 // Records a path, dropping points closer than `min` px so big coastlines stay light.
 function thinPath(min = 0.7) {
@@ -28,7 +31,8 @@ function thinPath(min = 0.7) {
 const shapeCache = new Map();
 function countryShape(name) {
   if (shapeCache.has(name)) return shapeCache.get(name);
-  const f = byName.get(name);
+  if (!byName()) return ''; // not loaded yet: the stamp is drawn without its outline (not cached)
+  const f = byName().get(name);
   let d = '';
   if (f) {
     // Frame the main landmasses only, so far-off islands (the Azores for

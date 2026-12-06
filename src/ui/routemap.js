@@ -68,11 +68,13 @@ export function drawRouteMap(ctx, w, h, j, opts = {}) {
   ctx.fillStyle = C.ocean; ctx.fill();
   ctx.beginPath(); path(geoGraticule10());
   ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.stroke();
-  ctx.beginPath(); path(LAND);
-  ctx.fillStyle = C.land; ctx.fill();
-  ctx.strokeStyle = C.landEdge; ctx.lineWidth = 0.9; ctx.stroke();
-  ctx.beginPath(); path(BORDERS);
-  ctx.strokeStyle = C.border; ctx.lineWidth = 0.7; ctx.stroke();
+  if (LAND) { // the country map arrives a moment after the game (land.js loadLand)
+    ctx.beginPath(); path(LAND);
+    ctx.fillStyle = C.land; ctx.fill();
+    ctx.strokeStyle = C.landEdge; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.beginPath(); path(BORDERS);
+    ctx.strokeStyle = C.border; ctx.lineWidth = 0.7; ctx.stroke();
+  }
   ctx.beginPath(); path({ type: 'Sphere' });
   ctx.strokeStyle = C.oceanRim; ctx.lineWidth = 1.5; ctx.stroke();
 

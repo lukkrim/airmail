@@ -573,11 +573,14 @@ playtest; strike what the playtest shows doesn't matter.
 - [ ] Text size setting for the paper UI.
 
 ### G6. Speed, reliability and code health
-- [ ] Split the main script (1.6 MB minified; it's most of the 8 s first
-      load seen on the iOS Simulator): load the realistic-only parts
-      (impostor trees, detailed houses, the water mirror, the model kit) only
-      for `?style=real`, and load the country outlines when the route map or
-      album first needs them.
+- [x] Split the main script (2026-12-06): it was 1.6 MB minified, most of
+      the 8 s first load on the iOS Simulator. Measured with an esbuild
+      metafile: 736 KB was the country map (world-atlas), 542 KB three.js,
+      43 KB the glTF loader; the realistic-only game code is only ~25 KB. Now
+      the country map is its own file, fetched once the desk is up (the route
+      map, stamps, share card, letter view and daily flights wait for it),
+      and the glTF loader loads only for `?style=real`. The main script is
+      845 KB (244 KB compressed).
 - [ ] Small automated checks that run in Node before each deploy: Daily Sky
       spot order and numbers, the journey leg maths (delivery, drift), the
       units, and a short headless pacing run.

@@ -22,8 +22,8 @@ import GROUND_SET from './groundSet.json';
 import { CoverGrid, paintCoverTexture } from './cover.js';
 import { Scatter, houseGeometry } from './flora.js';
 import { Clouds, cloudTextures as textureMaps } from './clouds.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Meadow } from './meadow.js';
+import { gltfLoader } from './models.js';
 import { loadHouses, stylePicker, houseSize, NIGHT } from './houses.js';
 import { AIR } from './atmosphere.js';
 import { impostorTextures, impostorMaterial, impostorDepthMaterial, impostorQuad } from './impostors.js';
@@ -470,7 +470,7 @@ export function buildWorld(scene) {
 
   // Poly Haven rocks and ferns for the close-up ground (scripts/blender/prepare_props.py)
   let props = null;
-  if (!STYLIZED) new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/props.glb`).then((gltf) => {
+  if (!STYLIZED) gltfLoader().then((l) => l.loadAsync(`${import.meta.env.BASE_URL}models/props.glb`)).then((gltf) => {
     const rocks = [], ferns = [];
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;

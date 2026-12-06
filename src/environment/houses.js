@@ -4,7 +4,7 @@
 // marked in the model, so windows reflect the sky by day and some light up
 // at night.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gltfLoader } from './models.js';
 import SET from './houseSet.json';
 import { COVER } from './cover.js';
 
@@ -17,7 +17,7 @@ export const NIGHT = { value: 0 };
 let loading = null;
 /** Loads the house set once. Resolves to { style: { geometry, material } } (or null). */
 export function loadHouses() {
-  loading ||= new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/houses.glb`).then((gltf) => {
+  loading ||= gltfLoader().then((l) => l.loadAsync(`${import.meta.env.BASE_URL}models/houses.glb`)).then((gltf) => {
     const kit = {};
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;

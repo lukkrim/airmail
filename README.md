@@ -385,7 +385,7 @@ The plan for the next stage is in [`plan.md`](plan.md).
 | | `waterReflect.js` | The water's mirror: a mirrored render the sea and lakes blend in (desktop) |
 | | `groundSet.json`, `impostorSet.json` | Written by the asset scripts: photo average colours, tree sizes and view layout |
 | | `clouds.js` | Soft cumulus over thermals, rain clouds, background clouds as thick as the real cloud cover, high cirrus, and low cloud on hillsides |
-| | `land.js` | Coastlines and countries (Natural Earth 1:50m via `world-atlas`, bundled) |
+| | `land.js` | Coastlines and countries (Natural Earth 1:50m via `world-atlas`, bundled), loaded on its own after the desk is up (`loadLand()`) |
 | | `weather.js` | Wind (Open-Meteo, MET Norway backup, saved reading, stand-in; one past hour for the Daily Sky), cloud cover and rain along a course, and city search |
 | | `geo.js` | Great-circle math, game-to-map conversion |
 | | `sun.js` | Real sun position for a time and place |
