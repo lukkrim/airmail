@@ -989,6 +989,14 @@ onSettings((k) => {
 });
 enterMenu();
 screens.start();
+// the loading screen (index.html) fades once the desk is up
+{
+  const cover = $('loading');
+  if (cover) {
+    requestAnimationFrame(() => cover.classList.add('done'));
+    setTimeout(() => cover.remove(), 500);
+  }
+}
 
 // Small hook for playtesting from the console.
 // advance(sec) fast-forwards the current flight with the current input.

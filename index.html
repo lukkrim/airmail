@@ -14,8 +14,30 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Airmail" />
     <link rel="stylesheet" href="/src/ui/styles/index.css" />
+    <style>
+      /* the loading screen: plain CSS here, so it shows before anything else loads */
+      #loading {
+        position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+        background: #c6a77a radial-gradient(ellipse at 50% 38%, rgba(255, 240, 210, 0.4), transparent 65%);
+        color: #232a3b; font-family: Georgia, 'Times New Roman', serif; transition: opacity 0.35s;
+      }
+      #loading.done { opacity: 0; pointer-events: none; }
+      #loading b { font-size: 46px; letter-spacing: 0.01em; }
+      #loading span { font: 600 15px/1.3 -apple-system, 'Helvetica Neue', Arial, sans-serif; color: #4b3d28; }
+      #loading svg { width: 74px; height: auto; animation: loading-glide 2.4s ease-in-out infinite; }
+      @keyframes loading-glide { 0%, 100% { transform: translate(-10px, 4px) rotate(-6deg); } 50% { transform: translate(10px, -6px) rotate(2deg); } }
+      @media (prefers-reduced-motion: reduce) { #loading svg { animation: none; } }
+      @media (prefers-color-scheme: dark) { #loading { background-color: #262b40; color: #f6efdf; } #loading span { color: #cfc6b2; } }
+    </style>
   </head>
   <body>
+    <div id="loading" role="status" aria-live="polite">
+      <svg viewBox="0 0 60 44" aria-hidden="true"><g transform="translate(6 4)" stroke="#232a3b" stroke-width="1.6" stroke-linejoin="round">
+        <polygon points="0,20 48,0 22,36" fill="#fff"/><polygon points="22,36 48,0 26,26" fill="#eef1f7"/><polygon points="22,36 26,26 20,30" fill="#d9dfe9"/>
+        <path d="M -4 32 q 8 4 14 -2" fill="none" stroke="#c4262e" stroke-dasharray="3 3"/></g></svg>
+      <b>Airmail</b>
+      <span id="loadingText">Folding the paper…</span>
+    </div>
     <canvas id="game" aria-label="Airmail flight view"></canvas>
     <div id="paperFilter" aria-hidden="true"></div>
 

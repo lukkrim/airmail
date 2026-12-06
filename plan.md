@@ -33,8 +33,10 @@ so the next steps test that before building more.
    reference-pilot score (G3).~~ Done 2026-12-06.
 3. ~~**Show where the air rises and sinks** (C3 and G2): rain shafts, thermal
    markers, ridge lift hints.~~ Done 2026-12-06 (`airMarks.js`).
-4. **Real phones and an installable app** (Phase E): iOS Safari and Android
-   Chrome, the frame rate (C4), offline practice.
+4. **Real phones and an installable app** (Phase E): installable app,
+   offline play and a loading screen done 2026-12-06, and the game checked in
+   iOS Safari (Simulator). Left: a real iPhone and Android phone with
+   `?perf`, which needs you.
 5. **Load faster** (G6): the main script is 1.6 MB; split off what pixel-3D
    never uses.
 6. **Server and rankings** (F3), only if the playtest and the share links show
@@ -571,7 +573,8 @@ playtest; strike what the playtest shows doesn't matter.
 - [ ] Text size setting for the paper UI.
 
 ### G6. Speed, reliability and code health
-- [ ] Split the main script (1.6 MB minified): load the realistic-only parts
+- [ ] Split the main script (1.6 MB minified; it's most of the 8 s first
+      load seen on the iOS Simulator): load the realistic-only parts
       (impostor trees, detailed houses, the water mirror, the model kit) only
       for `?style=real`, and load the country outlines when the route map or
       album first needs them.
@@ -589,8 +592,14 @@ playtest; strike what the playtest shows doesn't matter.
 
 ## Phase E: Wrap-up pass (about 1 week)
 
-- [ ] Loading screen.
-- [ ] Testing on real phones (iOS Safari, Android Chrome).
+- [x] Loading screen (2026-12-06): plain HTML and CSS in `index.html`, so it
+      shows at once; a paper plane gliding over the desk colour, gone when the
+      desk is ready. The first visit took about 8 s on the iOS Simulator.
+- [ ] Testing on real phones (iOS Safari, Android Chrome). Done so far
+      (2026-12-06): iOS 18.3 Safari in the Simulator (iPhone 16). The desk,
+      the pixel look, the flying lesson, throwing, the climb and steer
+      buttons all work; a repeat visit loads from the device. Still needed: a
+      real iPhone and an Android phone, with `?perf` for the frame rate.
 - [x] Installable web app with offline caching (2026-12-06): a manifest with
       home-screen icons (`scripts/assets/make_icons.py`), iOS home-screen tags,
       and a service worker (`public/sw.js`) that keeps the game's own files on
