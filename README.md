@@ -216,6 +216,16 @@ The build is static files with relative paths, so other static hosts work too.
 Run `npm run build` and upload `dist/`. The game calls Open-Meteo and MET Norway straight from
 the player's browser, so no backend is needed.
 
+### Playtests
+
+`docs/playtest.md` is the sheet for running one. Open the game with
+`?playtest` and it records what the player does on that device (screens,
+throws, entering rising air, stalls, landings, the flying lesson) in
+`src/core/playtest.js`. The small "PT" tab in the bottom-left corner shows a
+summary, takes timed notes, copies or downloads the report, and can reset the
+device to a brand-new player. Nothing is sent anywhere. `?playtest=off` stops
+it.
+
 ### Install and offline
 
 The game is an installable web app: `public/manifest.webmanifest`, icons in
@@ -358,6 +368,7 @@ The plan for the next stage is in [`plan.md`](plan.md).
 | | `units.js` | Distances in km or miles |
 | | `haptics.js` | Phone vibration patterns |
 | | `install.js` | The service worker for offline play, and installing as an app |
+| | `playtest.js` | `?playtest`: records what a new player does, with the observer's summary panel |
 | `src/audio/` | `sound.js` | All sound, synthesised with Web Audio: effects, wind, climb beeps |
 | | `noise.js` | Seeded random numbers, noise and small math helpers |
 | `src/` | `boot.js` | Starts the game; loads real land first when `?ground=` is set |

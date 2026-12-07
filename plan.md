@@ -28,7 +28,9 @@ so the next steps test that before building more.
 
 1. **Playtest with 2–3 people who haven't seen the game** (half an hour, see
    G1). Give them the live link, explain nothing, watch the first flight.
-   Everything after this may move depending on what it shows.
+   Everything after this may move depending on what it shows. The kit is
+   ready (2026-12-06): `docs/playtest.md` and the `?playtest` recorder. What's
+   left needs you: the people and the half hour.
 2. ~~**Check every Daily Sky spot flies well** and give the Daily Sky a
    reference-pilot score (G3).~~ Done 2026-12-06.
 3. ~~**Show where the air rises and sinks** (C3 and G2): rain shafts, thermal
@@ -37,8 +39,8 @@ so the next steps test that before building more.
    offline play and a loading screen done 2026-12-06, and the game checked in
    iOS Safari (Simulator). Left: a real iPhone and Android phone with
    `?perf`, which needs you.
-5. **Load faster** (G6): the main script is 1.6 MB; split off what pixel-3D
-   never uses.
+5. ~~**Load faster** (G6): split off what pixel-3D never uses.~~ Done
+   2026-12-06 (main script 1.6 MB → 845 KB).
 6. **Server and rankings** (F3), only if the playtest and the share links show
    people coming back for the Daily Sky.
 
@@ -498,6 +500,14 @@ A backlog, roughly best value first within each group. Pick from it after the
 playtest; strike what the playtest shows doesn't matter.
 
 ### G1. Playtest (do first)
+- [x] Playtest kit (2026-12-06): `docs/playtest.md` (setup, what to say,
+      what to watch, three questions afterwards, how to decide what's next)
+      and `?playtest`, which records on the device what the player does:
+      screens, throws, entering rising air (with seconds into the flight),
+      stalls, landings and the lesson. A small "PT" tab in the corner shows
+      the answers to the questions below, takes timed notes, copies or
+      downloads a report, and can reset the device to a brand-new player.
+      Nothing is sent anywhere. `?playtest=off` turns it off.
 - [ ] Two or three people who haven't seen the game, the live link, no
       explanation. Watch, don't help. Note:
   - Do they find lift (a thermal or a ridge) within about 30 seconds?
@@ -506,6 +516,10 @@ playtest; strike what the playtest shows doesn't matter.
   - Where do they hesitate on the desk and in setup?
 - [ ] Write down what they did in a short note here, and decide what to fix
       first. If they don't find lift, G2 comes before everything else.
+
+#### Playtest results
+
+(Paste each player's PT report and their three answers here.)
 
 ### G2. Reading the air, and feel
 - [x] Thermal markers (2026-12-06): two or three dark birds circle up

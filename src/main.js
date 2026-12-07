@@ -30,6 +30,7 @@ import { settings, onSettings, reducedMotion } from './core/settings.js';
 import { num, numFine, dist, distFine, unit } from './core/units.js';
 import { sunPosition, guessHome } from './environment/sun.js';
 import { skyClock, profileBars, resetSkyToday } from './journey/dailySky.js';
+import { track, startPlaytest } from './core/playtest.js';
 
 const $ = (id) => document.getElementById(id);
 const STEP = 1 / 120;
@@ -265,6 +266,7 @@ function throwPlane() {
   if (state === 'landed' && counted()) return; // one counted flight a day
   state = 'flying';
   finishFold();
+  track('throw', { mode, fold: foldKey, aim: counted() ? +$('aim').value : 0 });
   if (guide) guide.onThrow();
   sfx.whoosh();
   buzz('throw');
@@ -340,6 +342,7 @@ function land(kind) {
   const isBest = d > prev;
   if (isBest) bests[foldKey] = d;
   const isDaily = mode === 'daily';
+  track('land', { mode, kind, km: d * kmScale, time: flight.time, maxAgl: flight.maxAgl, climbTime: flight.climbTime });
   $('landWhere').textContent = describeLanding(kind, plane.pos.x, plane.pos.z);
   $('resKm').textContent = fmtKm(d);
   $('resToGo').hidden = true;
@@ -655,6 +658,7 @@ function startFlight(opts) {
     applyWind();
     useCourse(null);
   }
+  track('screen', { name: mode === 'practice' ? 'practice' : mode === 'sky' ? 'sky' : 'letter flight' });
   $('backBtn').textContent = mode === 'daily' ? 'Back to map' : mode === 'sky' ? 'Back to desk' : screens.backLabel();
   $('landBackBtn').textContent = $('backBtn').textContent;
   toAim();
@@ -845,7 +849,7 @@ function updateHud(dt) {
   $('varioVal').textContent = `${v >= 0 ? '+' : ''}${v.toFixed(1)}`;
 
   const stalling = state === 'flying' && plane.stalled;
-  if (stalling && $('stall').hidden) buzz('stall');
+  if (stalling && $('stall').hidden) { buzz('stall'); track('stall', { flightTime: flight.time }); }
   $('stall').hidden = !stalling;
 
   const tag = $('liftTag');
@@ -861,7 +865,7 @@ function updateHud(dt) {
       label = `${name} ${best[1] > 0 ? '+' : '−'}${Math.abs(best[1]).toFixed(1)}`;
       cls = best[1] > 0 ? 'up' : 'down';
     }
-    if (cls === 'up' && !tag.classList.contains('up')) buzz('lift');
+    if (cls === 'up' && !tag.classList.contains('up')) { buzz('lift'); track('lift', { name: label.replace(/ [+−].*$/, ''), value: best[1], flightTime: flight.time }); }
     tag.hidden = !label;
     tag.textContent = label;
     tag.className = `lift-tag ${cls}`;
@@ -988,6 +992,7 @@ onSettings((k) => {
   if (k === 'time') updateSky();
 });
 enterMenu();
+startPlaytest(); // only with ?playtest (core/playtest.js)
 screens.start();
 // the loading screen (index.html) fades once the desk is up
 {

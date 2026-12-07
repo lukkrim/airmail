@@ -22,6 +22,7 @@ import { collected } from '../journey/stamps.js';
 import { initSettingsPanel } from './settingsPanel.js';
 import { initAlbum, fillDeskAlbum } from './album.js';
 import { loadLand } from '../environment/land.js';
+import { track } from '../core/playtest.js';
 import { reducedMotion } from '../core/settings.js';
 import { sfx } from '../audio/sound.js';
 
@@ -57,9 +58,9 @@ export function initScreens(game) {
   });
 
   const settingsPanel = initSettingsPanel({ onClose: () => showDesk() });
-  $('deskSettings').addEventListener('click', () => { hideAll(); settingsPanel.show(); });
+  $('deskSettings').addEventListener('click', () => { hideAll(); settingsPanel.show(); track('screen', { name: 'settings' }); });
   const album = initAlbum({ onClose: () => showDesk() });
-  $('deskAlbum').addEventListener('click', () => { hideAll(); album.show(); });
+  $('deskAlbum').addEventListener('click', () => { hideAll(); album.show(); track('screen', { name: 'album' }); });
 
   function showDesk() {
     game.enterMenu();
@@ -67,6 +68,7 @@ export function initScreens(game) {
     lastMenu = 'desk';
     desk.show();
     warmSky();
+    track('screen', { name: 'desk' });
   }
 
   // ---------- Daily Sky ----------
@@ -126,6 +128,7 @@ export function initScreens(game) {
     hideAll();
     game.enterMenu();
     shareBack = showDesk;
+    track('screen', { name: 'sky share' });
     const streak = skyStreak();
     $('shareTitle').textContent = `Share your Daily Sky #${r.n}`;
     $('shareSub').textContent = 'Everyone gets the same place and the same wind today, with one throw each. Send it to a friend and see who flies further.';
@@ -244,6 +247,7 @@ export function initScreens(game) {
     });
     journey.stamp = chosenStamp;
     storageOk = saveJourney(journey);
+    track('letter', { km: Math.round(distanceKm(journey.from, journey.to)) });
     lastLeg = null;
     realWind = null;
     windFor = null;
@@ -295,6 +299,7 @@ export function initScreens(game) {
       updateLetterHint();
     }
     $('setupPanel').hidden = false;
+    track('screen', { name: 'setup' });
     (prefill ? $('letterInput') : $('fromInput')).focus({ preventScroll: true });
     withLand(() => { if (!$('setupPanel').hidden) fillStampPick(); }); // collected stamps get their outlines
   }
@@ -315,6 +320,7 @@ export function initScreens(game) {
     lastMenu = 'journey';
     $('confirmNew').hidden = true;
     $('journeyPanel').hidden = false;
+    track('screen', { name: 'journey' });
     fillJourney();
     requestAnimationFrame(drawMap);
     fontsReady().then(() => requestAnimationFrame(drawMap));
@@ -555,6 +561,7 @@ export function initScreens(game) {
     hideAll();
     game.enterMenu();
     shareBack = () => showJourney();
+    track('screen', { name: 'share' });
     const delivered = journey.delivered && leg.outcome === 'delivered';
     $('shareTitle').textContent = delivered ? 'Send your letter' : 'Share this flight';
     await loadLand().catch(() => {});
@@ -624,6 +631,7 @@ export function initScreens(game) {
     game.enterMenu();
     hideAll();
     $('letterPanel').hidden = false;
+    track('screen', { name: 'letter link' });
     $('lvLetter').hidden = true;
     $('lvReply').hidden = true;
     $('lvReplay').hidden = true;

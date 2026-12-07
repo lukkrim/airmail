@@ -2,6 +2,7 @@
 // first practice flight. Each step waits for the player to actually do it.
 import { THERMALS, thermalCenter } from '../environment/world.js';
 import { sfx } from '../audio/sound.js';
+import { track } from '../core/playtest.js';
 
 const KEY = 'airmail.guide.v1';
 const $ = (id) => document.getElementById(id);
@@ -53,6 +54,7 @@ export function initGuide({ onFinish }) {
 
   function show(name) {
     step = name;
+    track('lesson', { step: name });
     t = 0;
     const { title, body } = TEXT[name]();
     $('guideTitle').textContent = title;
@@ -69,6 +71,7 @@ export function initGuide({ onFinish }) {
   }
 
   function finish(skipped) {
+    if (skipped) track('lessonSkip', { step });
     step = null;
     markDone();
     $('guide').hidden = true;
@@ -87,6 +90,7 @@ export function initGuide({ onFinish }) {
     onLand(landed) {
       if (!step) return;
       $('guideDoneBtn').textContent = landed.hasJourney ? 'Back to my letter' : 'Write your first letter';
+      track('lessonDone');
       step = null;
       markDone();
       $('guide').hidden = true;
